@@ -1,5 +1,5 @@
 const $=s=>document.getElementById(s)
-const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:0.1,zoomDelta:.7,minZoom:0,maxZoom:10,worldCopyJump:true,preferCanvas:true,zoomAnimation:false,maxBounds:[[-85,-540],[85,540]],maxBoundsViscosity:1}).setView([38,23],5)
+const map=L.map('map',{zoomControl:false,trackResize:false,attributionControl:false,zoomSnap:0.1,zoomDelta:.7,minZoom:0,maxZoom:10,worldCopyJump:true,preferCanvas:true,zoomAnimation:false,maxBounds:[[-85,-540],[85,540]],maxBoundsViscosity:1}).setView([38,23],5)
 L.control.attribution({prefix:false}).addTo(map)
 const scaleBar=L.control.scale({imperial:false,maxWidth:100}).addTo(map)
 const standardKm=3000
@@ -62,7 +62,7 @@ function renderLabels(){
  if(zoom>3.1)for(let n of seas)put(n,...places[n].slice(0,2),'sea')
  if(zoom>=4.25)for(let [n,a,b,p] of cities)if(p*2**zoom>38000000)put(n,a,b,'city')
 }
-map.on('moveend',renderLabels)
+map.on('moveend',()=>{if(!finishFlight)renderLabels()})
 let moving=false
 map.on('zoomstart dragstart',()=>{if(!moving)markLevel('')})
 function markLevel(v){
@@ -75,11 +75,28 @@ function markLevel(v){
  scaleBar._update()
  document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('active',b.dataset.level===v))
 }
-let finishFlight=null
+let finishFlight=null,resizeFrame=0,resizePending=false
+// Invalidate only after a flight. A mid-flight invalidate emits moveend,
+// which can otherwise finish the trip early when the browser toolbar moves.
+function scheduleMapSize(){
+ resizePending=true
+ if(finishFlight||resizeFrame)return
+ resizeFrame=requestAnimationFrame(()=>{
+  resizeFrame=0
+  if(finishFlight||!resizePending)return
+  resizePending=false
+  const before=map.getSize(),el=$('map')
+  if(!el.clientWidth||!el.clientHeight)return
+  if(el.clientWidth===before.x&&el.clientHeight===before.y)return
+  map.invalidateSize({pan:true,animate:false})
+  if(mode)position(mode)
+ })
+}
 function cancelFlight(){
  if(!finishFlight)return
  map.off('moveend',finishFlight)
  finishFlight=null
+ if(resizePending)scheduleMapSize()
 }
 function position(v,animate=false){
  if(!selected)return
@@ -156,4 +173,4 @@ $('center').onclick=()=>position(mode||'standard')
 $('plus').onclick=()=>{interruptFlight();map.zoomIn(.7,{animate:false})}
 $('minus').onclick=()=>{interruptFlight();map.zoomOut(.7,{animate:false})}
 $('expand').onclick=()=>document.body.classList.toggle('expanded')
-new ResizeObserver(()=>{map.invalidateSize({pan:false});if(mode)position(mode)}).observe($('map'))
+new ResizeObserver(scheduleMapSize).observe($('map'))

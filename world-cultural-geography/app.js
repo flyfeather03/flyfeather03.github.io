@@ -41,6 +41,12 @@ function annotate(s){
  return '<button class="place" data-n="'+n+'">'+n+'</button>'
  })
 }
+// Reserve the supplied edition's image boxes before the network response.
+const imageDimensions={"Image00001.jpg":[1168,972],"Image00002.jpg":[994,990],"Image00003.jpg":[901,972],"Image00004.jpg":[1045,882],"Image00005.jpg":[1548,905],"Image00006.jpg":[1500,972],"Image00007.jpg":[1191,1359],"Image00008.jpg":[1509,1227],"Image00009.jpg":[1713,1288],"Image00010.jpg":[1224,591],"Image00011.jpg":[1290,825],"Image00012.jpg":[1713,650],"Image00013.jpg":[562,320],"Image00014.jpg":[560,357],"Image00015.jpg":[807,425],"Image00016.jpg":[1713,532],"Image00017.jpg":[1087,733],"Image00018.jpg":[839,1016],"Image00019.jpg":[1219,835],"Image00020.jpg":[1290,981],"Image00021.jpg":[1661,1020],"Image00022.jpg":[1057,993],"Image00023.jpg":[1319,1037],"Image00024.jpg":[1506,997],"Image00025.jpg":[1713,1028],"Image00026.jpg":[1713,1016],"Image00027.jpg":[1622,962],"Image00028.jpg":[943,168],"Image00029.jpg":[943,261],"Image00030.jpg":[774,1581],"Image00031.jpg":[811,292],"Image00032.jpg":[919,345],"Image00033.jpg":[912,249],"Image00034.jpg":[912,309],"Image00035.jpg":[912,342],"Image00036.jpg":[1429,769],"Image00037.jpg":[912,332],"Image00038.jpg":[1489,780],"Image00039.jpg":[1481,776],"Image00040.jpg":[1502,787],"Image00041.jpg":[1713,768],"Image00042.jpg":[1481,777],"Image00043.jpg":[1499,775],"Image00044.jpg":[1465,779],"Image00045.jpg":[1713,662],"Image00046.jpg":[1020,1014],"Image00047.jpg":[1627,775],"Image00048.jpg":[1582,629],"Image00049.jpg":[1442,756],"Image00050.jpg":[1272,945],"Image00051.jpg":[1417,879],"Image00052.jpg":[1627,640],"Image00053.jpg":[1257,981],"Image00054.jpg":[1339,990],"Image00055.jpg":[1030,1447],"Image00056.jpg":[1707,601],"Image00057.jpg":[1578,1001],"Image00058.jpg":[1228,652],"Image00059.jpg":[1713,874],"Image00060.jpg":[1582,796],"Image00061.jpg":[984,1284],"Image00062.jpg":[750,1427],"Image00063.jpg":[1713,981],"Image00064.jpg":[1269,1162],"Image00065.jpg":[1940,1030],"Image00066.jpg":[1813,962],"Image00067.jpg":[1253,1250],"Image00068.jpg":[1605,1245],"Image00069.jpg":[1704,1241],"Image00070.jpg":[1035,700],"Image00071.jpg":[1453,1536],"Image00072.jpg":[1308,1175],"Image00073.jpg":[1216,1529],"Image00074.jpg":[650,647],"Image00075.jpg":[1474,1520],"Image00076.jpg":[1303,922],"Image00077.jpg":[1214,862],"Image00078.jpg":[999,79],"Image00079.jpg":[999,297],"Image00080.jpg":[1657,872],"Image00081.jpg":[2079,1394],"Image00082.jpg":[2059,1512],"Image00083.jpg":[2200,739],"Image00084.jpg":[2176,1148],"Image00085.jpg":[2026,861],"Image00086.jpg":[1536,1191],"Image00087.jpg":[1213,948],"Image00088.jpg":[1545,1136],"Image00089.jpg":[1258,1296],"Image00090.jpg":[1616,713],"Image00091.jpg":[1108,845],"Image00092.jpg":[808,991],"Image00093.jpg":[2120,1335],"Image00094.jpg":[2066,1427],"Image00095.jpg":[1448,1326],"Image00096.jpg":[2123,1318],"Image00097.jpg":[2436,1222],"Image00098.jpg":[2157,1340],"Image00099.jpg":[1224,915],"Image00100.jpg":[1757,1562],"Image00101.jpg":[296,152],"Image00102.jpg":[1315,564],"Image00103.jpg":[1344,1356],"Image00104.jpg":[2272,1238],"Image00105.jpg":[1859,940],"Image00106.jpg":[999,178],"Image00107.jpg":[999,244],"Image00108.jpg":[999,111],"Image00109.jpg":[859,319],"Image00110.jpg":[1878,944],"Image00111.jpg":[1969,998],"Image00112.jpg":[1235,1224],"Image00113.jpg":[1308,1358],"Image00114.jpg":[713,1390],"Image00115.jpg":[2103,1087],"Image00116.jpg":[1559,1075],"Image00117.jpg":[1899,1107],"Image00118.jpg":[999,341],"Image00119.jpg":[759,1495],"Image00120.jpg":[1754,1312],"Image00121.jpg":[999,177],"Image00122.jpg":[1227,1061],"Image00123.jpg":[1306,947],"Image00124.jpg":[943,136],"Image00125.jpg":[943,292],"Image00126.jpg":[1008,1008],"Image00127.jpg":[1592,928],"Image00128.jpg":[1632,920],"Image00129.jpg":[1664,840],"Image00130.jpg":[1383,915],"Image00131.jpg":[1619,921],"Image00132.jpg":[30,36],"Image00133.jpg":[40,33],"Image00134.jpg":[1713,922],"Image00135.jpg":[1083,769],"Image00136.jpg":[960,266],"Image00137.jpg":[31,30],"Image00138.jpg":[31,30],"Image00139.jpg":[31,30],"Image00140.jpg":[31,30],"Image00141.jpg":[31,30],"Image00142.jpg":[31,30],"Image00143.jpg":[31,30],"Image00144.jpg":[31,30],"Image00145.jpg":[31,30],"Image00146.jpg":[31,30],"Image00147.jpg":[31,30],"Image00148.jpg":[31,30],"Image00149.jpg":[31,30],"Image00150.jpg":[31,30],"Image00151.jpg":[31,30],"Image00152.jpg":[31,30],"Image00153.jpg":[31,30],"Image00154.jpg":[31,30],"Image00155.jpg":[31,30],"Image00156.jpg":[31,30],"Image00157.jpg":[31,30],"Image00158.jpg":[31,30],"Image00159.jpg":[1461,974],"Image00160.jpg":[1411,1056],"Image00161.jpg":[1072,899],"Image00162.jpg":[1125,994],"Image00163.jpg":[806,620],"Image00164.jpg":[885,783],"Image00165.jpg":[1136,1016],"Image00166.jpg":[1680,856],"Image00167.jpg":[848,1134],"Image00168.jpg":[814,1114],"Image00169.jpg":[1281,886],"Image00170.jpg":[784,1144],"Image00171.jpg":[1504,808],"Image00172.jpg":[1392,448],"Image00173.jpg":[1697,792],"Image00174.jpg":[1090,1382],"Image00176.jpg":[189,240]}
+function imageSize(filename){
+ const [w,h]=imageDimensions[filename]||[]
+ return w?' width="'+w+'" height="'+h+'"':''
+}
 function decodeBook(bytes){
  const raw=!bytes?textbook:fflate.unzipSync(bytes,{filter:f=>/OEBPS\/(Images\/Image\d+.jpg|Text\/text\d+.html)$/.test(f.name)&&f.originalSize<4000000})
  const imgs={},chs=[],all=[]
@@ -52,7 +58,10 @@ function decodeBook(bytes){
  function inner(node){
  if(node.nodeType===3)return annotate(node.nodeValue)
  let k=node.localName
- if(k==='img')return '<img class="gaiji" src="'+imgs[node.getAttribute('src').split('/').pop()]+'">'
+ if(k==='img'){
+  const file=node.getAttribute('src').split('/').pop()
+  return '<img class="gaiji"'+imageSize(file)+' src="'+imgs[file]+'">'
+ }
  let val=[...node.childNodes].map(inner).join('')
  return ['sup','sub','i','b'].includes(k)?'<'+k+'>'+val+'</'+k+'>':val
  }
@@ -64,7 +73,10 @@ function decodeBook(bytes){
  if(!body)throw Error('解析章节失败 '+j)
  let blocks=[...body.querySelectorAll('p,h1,h2,h3,h4')].map(el=>{
  let text=el.textContent.trim(),type=el.localName
- if(el.classList.contains('picture'))return {type:'fig',src:imgs[el.querySelector('img').getAttribute('src').split('/').pop()],text:''}
+ if(el.classList.contains('picture')){
+  const file=el.querySelector('img').getAttribute('src').split('/').pop()
+  return {type:'fig',src:imgs[file],size:imageSize(file),text:''}
+ }
  if(el.classList.contains('tp'))type='caption'
  if(el.classList.contains('fnote'))type='note'
  if(el.classList.contains('sgc-1')&&type==='p'&&text.length<42)type='h4'
@@ -236,7 +248,7 @@ function go(c,i=null,n='',offset=0){
  sectionList=blocks.map((b,j)=>b.type==='h2'||j===0?j:-1).filter(j=>j>=0)
  let html=blocks.map((b,j)=>{
  let id=' id="b'+j+'" data-pos="'+j+'"'
- if(b.type==='fig')return '<figure'+id+'><button data-fig="'+b.idx+'"><img alt="'+esc(b.title)+'" src="'+b.src+'"></button></figure>'
+ if(b.type==='fig')return '<figure'+id+'><button data-fig="'+b.idx+'"><img'+b.size+' alt="'+esc(b.title)+'" src="'+b.src+'"></button></figure>'
  let tag=b.type.startsWith('h')?b.type:'p'
  let val=b.html
  if(b.type==='p')val=val.replace(/[图表]\d+-\d+/g,key=>{
@@ -260,7 +272,12 @@ function go(c,i=null,n='',offset=0){
  locate()
  let imgs=[...article.querySelectorAll('img')]
  const epoch=++go.epoch
- Promise.allSettled(imgs.map(img=>img.decode())).then(()=>{if(epoch===go.epoch&&restore){locate();restore=false;progress()}})
+ if(imgs.every(img=>img.hasAttribute('width')&&img.hasAttribute('height'))){
+  restore=false
+  progress()
+ }else{
+  Promise.allSettled(imgs.map(img=>img.decode())).then(()=>{if(epoch===go.epoch&&restore){locate();restore=false;progress()}})
+ }
 }
 go.epoch=0
 function progress(){
@@ -302,13 +319,13 @@ function tile(p,i){return '<button class="tile" data-view="'+i+'"><img loading="
 let strip=[]
 function choose(n,saveIt=true){
  if(!places[n])return
- pin(n,saveIt);$('atlas').scrollTop=0
+ setInfoVisible(false);pin(n,saveIt)
  article.querySelectorAll('.place').forEach(el=>el.classList.toggle('selected',el.dataset.n===n))
  let [a,b,w,k,en]=places[n],coord=Math.abs(a).toFixed(2)+'°'+(a<0?'S':'N')+'　'+Math.abs(b).toFixed(2)+'°'+(b<0?'W':'E')
  strip=related(n).slice(0,6)
  let note=guides[n]||(k==='历史地名'?'地图以代表点示意历史位置，底图为现代地理环境。':k==='河流与运河'?'对照周边地形，沿水道观察它与城市、海洋及平原的位置关系。':k==='城市'?'从局部切换到区域，看看这座城市靠近哪些河流、海岸或山地。':'切换到世界尺度确认相对位置，再回到区域尺度观察周围的地形。')
  $('info').innerHTML='<div class="placehead"><button id="seeMap">地图</button>'+I('pin')+'<h2>'+n+'</h2><span class="en">'+(en||k)+'</span><div class="spacer"></div><button class="ico '+(stars.includes(n)?'filled':'')+'" id="fav" title="收藏地点">'+I('star')+'</button></div><div class="meta">'+(en?k+'　·　':'')+coord+'</div><p class="guide">'+note+'</p><div class="striphead">'+I('photo')+'<strong>'+(strip[0].keys.includes(n)?'相关图像':'周边与区域图像')+'</strong><div class="spacer"></div><button id="more">查看更多 '+I('right')+'</button></div><div id="strip" class="grid">'+strip.slice(0,3).map(tile).join('')+'</div>'
- $('info').scrollTop=0;$('seeMap').onclick=()=>$('atlas').scrollTo({top:0,behavior:'smooth'})
+ $('info').scrollTop=0;$('seeMap').onclick=()=>setInfoVisible(false)
  $('fav').onclick=()=>{let i=stars.indexOf(n);if(i>=0)stars.splice(i,1);else stars.unshift(n);save('stars',stars);$('fav').classList.toggle('filled',i<0);toast(i<0?'已收藏地点':'已移除地点收藏')}
  $('more').onclick=()=>gallery(n+' · 相关与周边图像',strip)
  if(saveIt)progress()
@@ -389,7 +406,16 @@ $('layers').onclick=()=>{
  $('street').onclick=()=>{modal.close();toggleStreet(true)}
  $('relief').onclick=()=>{modal.close();toggleStreet(false)}
 }
-$('seeInfo').onclick=()=>$('atlas').scrollTo({top:$('atlas').scrollHeight,behavior:'smooth'})
+// Switching panels must not move or resize the Leaflet container.
+const narrow=matchMedia('(max-width:760px)')
+function setInfoVisible(open){
+ const visible=narrow.matches&&open
+ $('atlas').classList.toggle('showInfo',visible)
+ $('mapbox').inert=visible
+ $('info').inert=narrow.matches&&!visible
+}
+narrow.addEventListener('change',()=>setInfoVisible(false))
+$('seeInfo').onclick=()=>setInfoVisible(true)
  $('album').onclick=()=>album()
 $('toc').onclick=toc;$('search').onclick=search;$('setup').onclick=settings
 $('read').onclick=()=>{document.body.classList.remove('expanded');toc()}
