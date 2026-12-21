@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>世界文化地理 · 地图伴读</title>
-<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css?v=3"></head>
 <body>
 <header><div class="brand"><svg width="39" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="20" cy="17" r="13"/><ellipse cx="20" cy="17" rx="6" ry="13"/><path d="M7 16h26M9 10q11 5 22 0"/><path d="M2 18q10 0 18 7 8-7 18-7v14q-11 0-18 6-8-6-18-6Z" fill="currentColor" stroke="white"/><path d="M20 25v12M6 24q5 .5 10 4m8 0q5-3.5 10-4" stroke="white"/></svg>世界文化地理</div>
 <nav><button class="current" id="read" data-i="book">课本阅读</button><button data-i="photo" id="album">图像馆</button><button data-i="star" id="saves">我的收藏</button></nav>
@@ -10,12 +10,12 @@
 <div id="scroll"><article id="article"></article></div>
 <footer><button id="prev" data-i="left">上一节</button><div class="progress"><input id="range" type="range" min="0" max="1000" value="0" aria-label="本章进度"><span id="percent"></span></div><button id="next">下一节 <b data-i="right"></b></button></footer>
 </section>
-<section id="atlas"><div id="mapbox"><div id="map"></div><button id="seeInfo">查看图像</button><div id="scales"><button data-level="world">世界</button><button data-level="region">区域</button><button data-level="local">局部</button></div><button id="expand" class="float" title="展开地图" data-i="full"></button>
+<section id="atlas"><div id="mapbox"><div id="map"></div><button id="seeInfo">查看图像</button><div id="scales"><button data-level="standard">3000 km</button><button data-level="world">世界</button><button data-level="region">区域</button><button data-level="local">局部</button></div><button id="expand" class="float" title="展开地图" data-i="full"></button>
 <div id="zoom"><button id="plus" title="放大" data-i="plus"></button><button id="minus" title="缩小" data-i="minus"></button></div>
 <button id="center" class="float" data-i="target" title="回到所选地点"></button>
 <button id="layers" class="float" data-i="stack" title="切换地图图层"></button>
 </div><div id="info"></div></section></main>
 <dialog id="modal"><div class="modhead"><h2 id="modtitle"></h2><button class="ico" id="close" data-i="close" title="关闭"></button></div><div id="content"></div></dialog>
 <div id="toast" role="status"></div><input type="file" accept=".epub" id="upload" hidden>
-<script src="leaflet.js"></script><script src="fflate.js"></script><script src="geo.js"></script><script src="places.js"></script><script src="credits.js"></script><script src="gallery.js"></script><script src="map.js"></script><script src="chapters.js"></script><script src="app.js?v=2"></script>
+<script src="leaflet.js"></script><script src="fflate.js"></script><script src="geo.js"></script><script src="places.js"></script><script src="credits.js"></script><script src="gallery.js"></script><script src="map.js?v=3"></script><script src="chapters.js"></script><script src="app.js?v=3"></script>
 </body></html>

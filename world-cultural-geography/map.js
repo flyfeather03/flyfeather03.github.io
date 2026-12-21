@@ -1,7 +1,13 @@
 const $=s=>document.getElementById(s)
 const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:0.1,zoomDelta:.7,minZoom:0,maxZoom:10,worldCopyJump:true,preferCanvas:true,zoomAnimation:false,maxBounds:[[-85,-540],[85,540]],maxBoundsViscosity:1}).setView([38,23],5)
 L.control.attribution({prefix:false}).addTo(map)
-L.control.scale({imperial:false,maxWidth:100}).addTo(map)
+const scaleBar=L.control.scale({imperial:false,maxWidth:100}).addTo(map)
+const standardKm=3000
+// Convert the great-circle distance along the view centre to Mercator pixels.
+function spanFraction(lat,km){
+ const cos=Math.cos(lat*Math.PI/180)
+ return Math.asin(Math.min(1,Math.sin(km/(2*6371))/cos))/Math.PI
+}
 const earth=new Image()
 earth.src='earth.webp'
 let [countries,cities,borders,rivers]=geo
@@ -39,7 +45,7 @@ const seas='地中海 爱琴海 黑海 里海 红海 波斯湾 墨西哥湾 波�
 function renderLabels(){
  labels.clearLayers()
  if(street||!marker)return
- let zoom=map.getZoom(),box=map.getSize(),taken=[[6,4,207,70],[box.x-66,0,box.x,72],[box.x-65,box.y-216,box.x,box.y],[0,box.y-40,134,box.y]]
+ let zoom=map.getZoom(),box=map.getSize(),taken=[[6,4,290,70],[box.x-66,0,box.x,72],[box.x-65,box.y-216,box.x,box.y],[0,box.y-40,scaleBar.options.maxWidth+38,box.y]]
  function project(a,b){return map.latLngToContainerPoint([a,b+360*Math.round((map.getCenter().lng-b)/360)])}
  let {x,y}=project(...places[selected].slice(0,2));taken.push([x-44,y-70,x+44,y+5])
  function put(n,a,b,kind){
@@ -61,6 +67,12 @@ let moving=false
 map.on('zoomstart dragstart',()=>{if(!moving)markLevel('')})
 function markLevel(v){
  mode=v
+ if(v==='standard'){
+  const actual=spanFraction(map.getCenter().lat,standardKm)*map.options.crs.scale(map.getZoom())
+  // Leaflet rounds down to its nearest 1/2/3/5 interval.
+  scaleBar.options.maxWidth=Math.ceil(actual*1.15)
+ }else scaleBar.options.maxWidth=100
+ scaleBar._update()
  document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('active',b.dataset.level===v))
 }
 function position(v){
@@ -69,11 +81,19 @@ function position(v){
  const max=Math.min(x,y*1.65),z=Math.log2(max*360/(256*w))
  let zoom=v==='world'?Math.log2(Math.min(x,y*1.95)/256):v==='local'?Math.max(z+1.9,5.7):z
  let world=Math.log2(x/256)
+ let center=v==='world'?[15,0]:[a,b]
+ if(v==='standard'){
+  // Keep polar locations visible without moving the centre beyond Mercator's limit.
+  center=[Math.max(-70,Math.min(70,a)),b]
+  const px=Math.max(86,Math.min(x*.19,y*.37))
+  zoom=Math.log2(px/(256*spanFraction(center[0],standardKm)))
+ }
  moving=true
  map.setMinZoom(Math.min(2,Math.max(0,world-.08)))
- map.setView(v==='world'?[15,0]:[a,b],Math.max(world,Math.min(zoom,street?17:v==='local'?10:8.6)),{animate:false})
+ map.setView(center,Math.max(world,Math.min(zoom,street?17:v==='local'?10:8.6)),{animate:false})
  moving=false
- markLevel(v);renderLabels()
+ markLevel(v)
+ renderLabels()
 }
 function pin(n){
  selected=n
@@ -85,7 +105,7 @@ function pin(n){
  const paths=rivers.filter(r=>r[0]&&n.replace('流域','')===r[0]).map(r=>r[2].map(([x,y])=>[y,x]))
  if(paths.length)river=L.polyline(paths,{weight:3,color:'#0078da',interactive:false}).addTo(map)
  }
- position('region')
+ position('standard')
 }
 function toggleStreet(v){
  street=v
@@ -94,7 +114,7 @@ function toggleStreet(v){
 }
 online.on('tileerror',()=>{if(street){toggleStreet(false);toast('在线街道图不可用，已切回离线地形图')}})
 document.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>position(el.dataset.level))
-$('center').onclick=()=>position(mode||'region')
+$('center').onclick=()=>position(mode||'standard')
 $('plus').onclick=()=>map.zoomIn(.7,{animate:false})
 $('minus').onclick=()=>map.zoomOut(.7,{animate:false})
 $('expand').onclick=()=>document.body.classList.toggle('expanded')

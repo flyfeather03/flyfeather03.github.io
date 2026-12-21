@@ -33,12 +33,12 @@ function apply(){
  article.classList.toggle('sans',!prefs.serif);$('reader').classList.toggle('paper',prefs.paper);save('prefs',prefs)
 }
 apply()
-const token=RegExp('('+[...new Set([...Object.keys(places),...Object.keys(topics)])].sort((a,b)=>b.length-a.length).join('|')+')','g')
+const token=RegExp('('+[...Object.keys(places)].sort((a,b)=>b.length-a.length).join('|')+')','g')
 function annotate(s){
  return esc(s).replace(token,(n,match,index,txt)=>{
  if(n==='亚历山大'&&!txt.slice(index+4).startsWith('教会')&&txt.slice(index-3,index)!=='埃及的')return n
  if(n==='加纳'&&txt[index-1]==='参'||n==='南非'&&txt.slice(index-2,index)==='以'||n==='尼什'&&txt[index-1]==='丹')return n
- return places[n]?'<button class="place" data-n="'+n+'">'+n+'</button>':'<button class="topic" data-t="'+n+'">'+n+I('photo')+'</button>'
+ return '<button class="place" data-n="'+n+'">'+n+'</button>'
  })
 }
 function decodeBook(bytes){
@@ -95,6 +95,59 @@ function start(){
  let first=book[0].blocks.findIndex(b=>b.type==='h3'&&b.text.includes('古代希腊'))
  go(p.c??0,p.i??Math.max(0,first),p.n||'古希腊',p.y||0)
 }
+// Each visual prompt belongs to a specific chapter. Prefer concrete subjects to generic terms.
+const prompts=[
+ ['建筑','游牧','蒙古包','服饰'],
+ ['沙漠','热带雨林','草原','冰川','高山'],
+ ['沙漠','草原','游牧','印第安人'],
+ ['梯田','水稻','游牧','农业'],
+ ['金字塔','城市景观','建筑','港口'],
+ ['港口','城市化','城市景观'],
+ ['因纽特','爱斯基摩人','蒙古族','印第安人','人种','服饰'],
+ ['爱斯基摩人','蒙古族','服饰'],
+ ['清真寺','佛教','印度教','伊斯兰教','基督教'],
+ ['沙漠','高山'],
+ ['港口','地理大发现'],
+ ['热带雨林','梯田','游牧','港口','城市化','冰川','蒙古包']
+]
+topics.因纽特=topics.爱斯基摩人
+const captions={人种:'人群与地域差异',因纽特:'因纽特人的生活',爱斯基摩人:'因纽特人的生活',印第安人:'安第斯地区的生活',农业:'农业景观',服饰:'各地服饰',建筑:'建筑实例',城市化:'城市景观',地理大发现:'海上交通'}
+function readingLinks(c){
+ const seenTopics=new Set(),seenFigures=new Set()
+ let gap=10,refs=false
+ for(const el of article.querySelectorAll('[data-pos]')){
+  let seen=new Set()
+  for(const link of el.querySelectorAll('[data-n]')){
+   const n=link.dataset.n
+   if(seen.has(n))link.replaceWith(document.createTextNode(n))
+   else seen.add(n)
+  }
+  if(el.tagName==='H2'&&el.textContent.includes('参考文献'))refs=true
+  if(!el.matches('p.p')||refs)continue
+  gap++
+  let visual=false
+  for(const link of el.querySelectorAll('[data-fig]')){
+   const id=link.dataset.fig
+   if(seenFigures.has(id))link.replaceWith(document.createTextNode(link.textContent))
+   else{seenFigures.add(id);visual=true}
+  }
+  const text=el.textContent.trim()
+  if(!loaded||visual||text.length<26||gap<3||!prompts[c])continue
+  const t=prompts[c].find(t=>{
+   const key=captions[t]||t
+   if(seenTopics.has(key)||!text.includes(t))return false
+   if(t==='人种')return text.startsWith('严格地讲，世界上所有的人种')
+   if(t==='服饰'&&c===6)return false
+   if(t==='印第安人'&&!/安第斯|南美|秘鲁|拉丁美洲/.test(text))return false
+   if(t==='港口'&&!/海|航运|贸易/.test(text))return false
+   return true
+  })
+  if(!t)continue
+  const label=captions[t]||t
+  seenTopics.add(label);gap=0
+  el.insertAdjacentHTML('beforeend','<button class="visualPrompt" data-t="'+t+'">'+I('photo')+label+'</button>')
+ }
+}
 function go(c,i=0,n='',offset=0){
  if(!book[c])return
  modal.close();chap=c
@@ -116,6 +169,7 @@ function go(c,i=0,n='',offset=0){
  
  if(!loaded)html+='<div class="import"><strong>以上为伴读示例</strong><p>选择邓辉《世界文化地理》第 2 版 EPUB，解锁全书。文件仅在本机浏览器中解析。</p><button class="primary" data-upload>打开本地课本</button></div>'
  article.innerHTML=html
+ readingLinks(c)
  if(c===6)$('b0').insertAdjacentHTML('afterend','<aside>阅读提示　书中的人种分类反映了特定时期的观点。观察服饰、语言与生活环境时，避免用外貌推断族群或文化。</aside>')
  let target=$('b'+i)||$('b0')
  let pick=n||[...article.querySelectorAll('.place')].find(el=>Number(el.closest('[data-pos]').dataset.pos)>=i)?.dataset.n||selected||'古希腊'
@@ -211,7 +265,7 @@ function search(){
  input.oninput()
 }
 function settings(){
- show('阅读设置','<h4>正文字号</h4><div class="tabs"><button id="smaller">A−</button><strong>'+prefs.size+' px</strong><button id="bigger">A＋</button></div><h4>字体与纸张</h4><div class="tabs"><button id="font">'+(prefs.serif?'切换黑体':'切换宋体')+'</button><button id="paper">'+(prefs.paper?'白色纸张':'暖色纸张')+'</button></div><h4>课本</h4><button class="primary" data-upload>打开本地 EPUB 课本</button><p class="muted">邓辉编著《世界文化地理》第 2 版，北京大学出版社，2012 年。点击绿色地名看地图，点击带图标的词看图片。未标注的内容可以选中文字后在线查询。进度与收藏保存在当前浏览器。书中数据与分类请结合出版年代阅读。</p><p class="muted">地形与地名来自 Natural Earth 及整理补注。区域以代表点示意，历史位置、边界仅供学习参考。照片来源见各图。</p>')
+ show('阅读设置','<h4>正文字号</h4><div class="tabs"><button id="smaller">A−</button><strong>'+prefs.size+' px</strong><button id="bigger">A＋</button></div><h4>字体与纸张</h4><div class="tabs"><button id="font">'+(prefs.serif?'切换黑体':'切换宋体')+'</button><button id="paper">'+(prefs.paper?'白色纸张':'暖色纸张')+'</button></div><h4>课本</h4><button class="primary" data-upload>打开本地 EPUB 课本</button><p class="muted">邓辉编著《世界文化地理》第 2 版，北京大学出版社，2012 年。点击绿色地名看地图，同一段内只标出第一次出现的地名。点击段末的图片标签看主题图集。未标注的内容可以选中文字后在线查询。进度与收藏保存在当前浏览器。书中数据与分类请结合出版年代阅读。</p><p class="muted">地形与地名来自 Natural Earth 及整理补注。区域以代表点示意，历史位置、边界仅供学习参考。照片来源见各图。</p>')
  for(let id of ['smaller','bigger','font','paper'])$(id).onclick=()=>{
  let pos=current
  if(id==='paper')prefs.paper=!prefs.paper
@@ -236,7 +290,11 @@ document.addEventListener('click',e=>{
  if(!button)return
  let d=button.dataset
  if(d.n)choose(d.n)
- if(d.t)gallery(d.t+' · 主题图像',byIds(topics[d.t]))
+ if(d.t){
+  let pictures=byIds(topics[d.t])
+  if(d.t==='人种')pictures=[...figs.filter(f=>/^图7-[124][　 ]/.test(f.title)),...pictures]
+  gallery((captions[d.t]||d.t)+' · 主题图像',pictures)
+ }
  if(d.fig!==undefined){seq=figs;back=null;view(+d.fig)}
  if(d.view!==undefined){if(button.closest('#strip')){seq=strip;back=null}view(+d.view)}
  if(d.turn)view(viewIndex+Number(d.turn))

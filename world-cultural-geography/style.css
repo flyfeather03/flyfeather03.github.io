@@ -174,3 +174,10 @@ article h3{font-size:1.35em}
 #lookup a,#lookup button{color:white;text-decoration:none}
 #lookup a:hover,#lookup button:hover{text-decoration:underline}
 @media(max-height:650px) and (min-width:761px){#atlas{grid-template-rows:55% 45%}#zoom{bottom:98px}#center{bottom:56px}#layers{bottom:14px}}
+
+.visualPrompt{margin-left:.45em;display:inline-flex;vertical-align:middle;gap:5px;border:1px solid #e5d7bc;border-radius:6px;padding:2px 8px;line-height:1.65;color:#865517;background:#fff8ea;font:14px/1.7 "Microsoft YaHei",sans-serif;letter-spacing:0}
+.visualPrompt svg{width:15px;height:15px}
+.visualPrompt:hover{background:#f9e9c7;color:#6b4519}
+#scales button{padding-inline:13px}
+@media(max-width:760px){#scales button{padding-inline:9px}}
+@media(max-width:360px){#scales button{padding-inline:6px}}
