@@ -181,3 +181,23 @@ article h3{font-size:1.35em}
 #scales button{padding-inline:13px}
 @media(max-width:760px){#scales button{padding-inline:9px}}
 @media(max-width:360px){#scales button{padding-inline:6px}}
+
+.sentence{border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background-color .12s}
+.sentence.lit{background-color:#e0ecdf}
+.sentence.lit .place.selected{background:#c3ded2}
+.tocHint{font-size:14px;color:var(--muted);margin-bottom:10px}
+.chapter{border-bottom:1px solid var(--line)}
+.chapterHead,.resume{display:flex;align-items:center;text-align:left}
+.chapterHead{background:white;position:sticky;top:-20px;z-index:1;gap:6px}
+.resume{flex:1;min-width:0;justify-content:space-between;white-space:normal;font-weight:600;font-size:16px;padding:15px 0}
+.resume small{font-weight:400;font-size:13px;white-space:nowrap}
+.currentChapter .resume,.outline .here,.restart{color:var(--teal)}
+.disclose{width:38px;height:38px;border-radius:8px}
+.disclose:hover,.outline .here{background:var(--pale)}
+.disclose[aria-expanded=true] svg{transform:rotate(90deg)}
+.outline{padding-bottom:12px}
+.outline .h2{font-weight:600}.outline .h3{font-size:15px}
+.outline .h4,.outline .minor{padding:7px 10px 7px 46px;font-size:14px;color:#536361}
+.outline .minor{padding-left:56px}
+.outline .restart{font-size:14px;width:auto}
+#follow[aria-pressed=true]{background:var(--teal);color:white}

@@ -75,7 +75,13 @@ function markLevel(v){
  scaleBar._update()
  document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('active',b.dataset.level===v))
 }
-function position(v){
+let finishFlight=null
+function cancelFlight(){
+ if(!finishFlight)return
+ map.off('moveend',finishFlight)
+ finishFlight=null
+}
+function position(v,animate=false){
  if(!selected)return
  const [a,b,w]=places[selected],{x,y}=map.getSize()
  const max=Math.min(x,y*1.65),z=Math.log2(max*360/(256*w))
@@ -88,14 +94,46 @@ function position(v){
   const px=Math.max(86,Math.min(x*.19,y*.37))
   zoom=Math.log2(px/(256*spanFraction(center[0],standardKm)))
  }
+ cancelFlight()
  moving=true
  map.setMinZoom(Math.min(2,Math.max(0,world-.08)))
- map.setView(center,Math.max(world,Math.min(zoom,street?17:v==='local'?10:8.6)),{animate:false})
+ const targetZoom=Math.round(Math.max(world,Math.min(zoom,street?17:v==='local'?10:8.6))*10)/10
+ const endsAt=center[1]
+ // Unwrap longitude so Pacific crossings take the shorter route.
+ const shift=animate?360*Math.round((map.getCenter().lng-endsAt)/360):0
+ const dest=[center[0],endsAt+shift]
+ if(animate&&map.distance(map.getCenter(),dest)+Math.abs(map.getZoom()-targetZoom)>0.001){
+  if(shift)marker.setLatLng([a,b+shift])
+  mode=v
+  document.querySelectorAll('[data-level]').forEach(el=>el.classList.toggle('active',el.dataset.level===v))
+  finishFlight=()=>{
+   cancelFlight()
+   if(shift){
+    marker.setLatLng([a,b])
+    map.setView(center,targetZoom,{animate:false})
+   }
+   markLevel(v)
+   renderLabels()
+  }
+  map.on('moveend',finishFlight)
+  map.flyTo(dest,targetZoom,{duration:1,animate:true})
+ }else{
+  map.setView(center,targetZoom,{animate:false})
+  markLevel(v)
+  renderLabels()
+ }
  moving=false
- markLevel(v)
- renderLabels()
 }
-function pin(n){
+// Direct manipulation takes priority over a pending flight.
+function interruptFlight(){
+ if(!finishFlight)return
+ cancelFlight()
+ map.stop()
+ markLevel('')
+ if(marker)marker.setLatLng(places[selected].slice(0,2))
+}
+for(const type of ['pointerdown','wheel','keydown'])$('map').addEventListener(type,interruptFlight,{capture:true,passive:true})
+function pin(n,animate=true){
  selected=n
  if(marker)marker.remove()
  if(river)river.remove()
@@ -105,7 +143,7 @@ function pin(n){
  const paths=rivers.filter(r=>r[0]&&n.replace('流域','')===r[0]).map(r=>r[2].map(([x,y])=>[y,x]))
  if(paths.length)river=L.polyline(paths,{weight:3,color:'#0078da',interactive:false}).addTo(map)
  }
- position('standard')
+ position('standard',animate)
 }
 function toggleStreet(v){
  street=v
@@ -115,7 +153,7 @@ function toggleStreet(v){
 online.on('tileerror',()=>{if(street){toggleStreet(false);toast('在线街道图不可用，已切回离线地形图')}})
 document.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>position(el.dataset.level))
 $('center').onclick=()=>position(mode||'standard')
-$('plus').onclick=()=>map.zoomIn(.7,{animate:false})
-$('minus').onclick=()=>map.zoomOut(.7,{animate:false})
+$('plus').onclick=()=>{interruptFlight();map.zoomIn(.7,{animate:false})}
+$('minus').onclick=()=>{interruptFlight();map.zoomOut(.7,{animate:false})}
 $('expand').onclick=()=>document.body.classList.toggle('expanded')
 new ResizeObserver(()=>{map.invalidateSize({pan:false});if(mode)position(mode)}).observe($('map'))

@@ -148,9 +148,90 @@ function readingLinks(c){
   el.insertAdjacentHTML('beforeend','<button class="visualPrompt" data-t="'+t+'">'+I('photo')+label+'</button>')
  }
 }
-function go(c,i=0,n='',offset=0){
+// Wrap complete sentences while preserving inline buttons, emphasis and superscripts.
+function wrapSentences(){
+ for(const p of article.querySelectorAll('p.p')){
+  const group=document.createDocumentFragment()
+  let span
+  function append(node){
+   if(!span){span=document.createElement('span');span.className='sentence';group.append(span)}
+   span.append(node)
+  }
+  for(const child of [...p.childNodes]){
+   if(child.nodeType!==3){
+    if(child.matches('.visualPrompt'))group.append(child)
+    else append(child)
+    continue
+   }
+   const text=child.data
+   let from=0
+   for(const match of text.matchAll(/[。！？!?]+[」』”’】）〕〉》]*|…{2,}[」』”’]*/gu)){
+    const end=match.index+match[0].length
+    append(document.createTextNode(text.slice(from,end)))
+    from=end
+    span=null
+   }
+   if(from<text.length)append(document.createTextNode(text.slice(from)))
+  }
+  p.replaceChildren(group)
+ }
+}
+let hovered=null,hoverTimer=0,scrollFrame=0,mouseX=null,mouseY=null,holdUntil=0
+function stopFollow(clear=true){
+ clearTimeout(hoverTimer)
+ cancelAnimationFrame(scrollFrame)
+ scrollFrame=0
+ if(clear){hovered?.classList.remove('lit');hovered=null}
+}
+function pauseFollow(){
+ stopFollow()
+ holdUntil=performance.now()+450
+}
+function centerSentence(el){
+ if(el!==hovered||modal.open||prefs.follow===false||!getSelection().isCollapsed)return
+ const r=el.getBoundingClientRect(),pane=sc.getBoundingClientRect()
+ const from=sc.scrollTop
+ const middle=r.height>pane.height?mouseY:(r.top+r.bottom)/2
+ const target=Math.max(0,Math.min(sc.scrollHeight-sc.clientHeight,from+middle-pane.top-pane.height/2))
+ if(Math.abs(target-from)<9)return
+ const start=performance.now()
+ function tick(t){
+  const f=Math.max(0,Math.min(1,(t-start)/320))
+  sc.scrollTop=from+(target-from)*f*f*(3-2*f)
+  scrollFrame=f<1?requestAnimationFrame(tick):0
+ }
+ scrollFrame=requestAnimationFrame(tick)
+}
+sc.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||e.buttons||modal.open)return
+ // Scrolling can deliver synthetic mouse moves at the old screen coordinates.
+ if(mouseX===e.clientX&&mouseY===e.clientY)return
+ mouseX=e.clientX;mouseY=e.clientY
+ const el=e.target.closest('.sentence')
+ if(el===hovered)return
+ stopFollow()
+ if(!el||!getSelection().isCollapsed)return
+ hovered=el
+ el.classList.add('lit')
+ if(prefs.follow!==false&&performance.now()>=holdUntil)
+  hoverTimer=setTimeout(()=>centerSentence(el),420)
+})
+sc.addEventListener('pointerleave',()=>{stopFollow();mouseX=mouseY=null})
+sc.addEventListener('pointerdown',()=>stopFollow(false))
+sc.addEventListener('wheel',pauseFollow,{passive:true})
+document.addEventListener('keydown',e=>{if(['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key))pauseFollow()})
+function chapterKey(c){return stateKey()+'.chapter.'+c}
+function go(c,i=null,n='',offset=0){
  if(!book[c])return
+ stopFollow()
+ if(!restore&&article.querySelector('[data-pos]')&&article.dataset.key===stateKey())progress()
+ if(i===null){
+  const last=read(chapterKey(c),{})
+  i=last.i??0;n=last.n||'';offset=last.y||0
+ }
+ restore=true
  modal.close();chap=c
+ article.dataset.key=stateKey()
  const {title,blocks}=book[c]
  sectionList=blocks.map((b,j)=>b.type==='h2'||j===0?j:-1).filter(j=>j>=0)
  let html=blocks.map((b,j)=>{
@@ -170,15 +251,16 @@ function go(c,i=0,n='',offset=0){
  if(!loaded)html+='<div class="import"><strong>以上为伴读示例</strong><p>选择邓辉《世界文化地理》第 2 版 EPUB，解锁全书。文件仅在本机浏览器中解析。</p><button class="primary" data-upload>打开本地课本</button></div>'
  article.innerHTML=html
  readingLinks(c)
+ wrapSentences()
  if(c===6)$('b0').insertAdjacentHTML('afterend','<aside>阅读提示　书中的人种分类反映了特定时期的观点。观察服饰、语言与生活环境时，避免用外貌推断族群或文化。</aside>')
  let target=$('b'+i)||$('b0')
  let pick=n||[...article.querySelectorAll('.place')].find(el=>Number(el.closest('[data-pos]').dataset.pos)>=i)?.dataset.n||selected||'古希腊'
  choose(pick,false)
  function locate(){sc.scrollTop=i===0&&!offset?0:target.offsetTop-28+offset;progress()}
- restore=true;locate()
+ locate()
  let imgs=[...article.querySelectorAll('img')]
  const epoch=++go.epoch
- Promise.allSettled(imgs.map(img=>img.decode())).then(()=>{if(epoch===go.epoch){locate();restore=false;progress()}})
+ Promise.allSettled(imgs.map(img=>img.decode())).then(()=>{if(epoch===go.epoch&&restore){locate();restore=false;progress()}})
 }
 go.epoch=0
 function progress(){
@@ -196,11 +278,20 @@ function progress(){
  $('range').value=Math.round(p*1000);$('range').style.setProperty('--p',p*100+'%')
  $('prev').disabled=!section&&!chap;$('next').disabled=section===sectionList.length-1&&chap===book.length-1
  $('bookmark').classList.toggle('filled',marks.some(m=>m.c===chap&&m.i===current))
- if(!restore)save(stateKey(),{c:chap,i:current,n:selected,y:sc.scrollTop-$('b'+current).offsetTop+28})
+ if(!restore){
+  const pos={c:chap,i:current,n:selected,y:sc.scrollTop-$('b'+current).offsetTop+28,percent:Math.round(p*100)}
+  save(stateKey(),pos)
+  save(chapterKey(chap),pos)
+ }
 }
 sc.onscroll=progress
+window.addEventListener('pagehide',progress)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)progress()})
+// Stop waiting for late images as soon as the reader takes control.
+for(const ev of ['wheel','pointerdown','touchstart'])sc.addEventListener(ev,()=>{restore=false},{passive:true})
+$('range').addEventListener('input',()=>{restore=false;stopFollow()})
 $('range').oninput=()=>sc.scrollTop=(sc.scrollHeight-sc.clientHeight)*$('range').value/1000
-$('prev').onclick=()=>{if(section)go(chap,sectionList[section-1]);else if(chap>0)go(chap-1,Math.max(0,book[chap-1].blocks.findLastIndex(b=>b.type==='h2')))}
+$('prev').onclick=()=>{if(section)go(chap,sectionList[section-1]);else if(chap>0)go(chap-1)}
 $('next').onclick=()=>{if(section+1<sectionList.length)go(chap,sectionList[section+1]);else go(chap+1)}
 $('bookmark').onclick=()=>{
  let idx=marks.findIndex(m=>m.c===chap&&m.i===current)
@@ -211,7 +302,7 @@ function tile(p,i){return '<button class="tile" data-view="'+i+'"><img loading="
 let strip=[]
 function choose(n,saveIt=true){
  if(!places[n])return
- pin(n);$('atlas').scrollTop=0
+ pin(n,saveIt);$('atlas').scrollTop=0
  article.querySelectorAll('.place').forEach(el=>el.classList.toggle('selected',el.dataset.n===n))
  let [a,b,w,k,en]=places[n],coord=Math.abs(a).toFixed(2)+'°'+(a<0?'S':'N')+'　'+Math.abs(b).toFixed(2)+'°'+(b<0?'W':'E')
  strip=related(n).slice(0,6)
@@ -244,9 +335,27 @@ function view(i){
  show(p.title,'<div class="lightbox"><button data-turn="-1" title="上一张">'+I('left')+'</button><img src="'+p.src+'" alt="'+esc(p.title)+'"><button data-turn="1" title="下一张">'+I('right')+'</button></div><div class="captionbar">'+(back?'<button id="backToGallery">'+I('list')+' 返回图集</button>':'')+'<span>'+(viewIndex+1)+' / '+seq.length+'</span><div class="spacer"></div>'+(p.url?'<a href="'+p.url+'" target="_blank" rel="noopener">Pexels 原图</a><button data-locate="'+p.place+'">'+I('pin')+p.place+'</button>':'<button data-jump="'+p.c+','+p.pos+'">定位课文</button>')+'</div>','wide light')
  if(back)$('backToGallery').onclick=back
 }
+function outlineType(b){
+ if(['h2','h3','h4'].includes(b.type))return b.type
+ if(b.type==='p'&&/^（[一二三四五六七八九十\d]+）[^。；，、：！？]{2,26}$/.test(b.text))return 'minor'
+ return ''
+}
 function toc(){
- show('课本目录',(!loaded?'<button class="primary" data-upload>打开本地 EPUB 课本</button>':'')+book.map(({title,blocks},c)=>'<details '+(chap===c?'open':'')+'><summary>'+esc(title)+'</summary><button class="row" data-jump="'+c+',0">从头阅读</button>'+blocks.map((b,i)=>['h2','h3'].includes(b.type)?'<button class="row '+b.type+'" data-jump="'+c+','+i+'">'+esc(b.text)+'</button>':'').join('')+'</details>').join(''),'drawer')
- content.querySelector('details[open]')?.scrollIntoView({block:'nearest'})
+ stopFollow()
+ progress()
+ const html=book.map(({title,blocks},c)=>{
+  const last=read(chapterKey(c),null)
+  const active=c===chap
+  const outline=blocks.map((b,i)=>({i,type:outlineType(b),text:b.text})).filter(b=>b.type)
+  const here=outline.findLast(b=>b.i<=(last?.i??0))
+  const status=last?'<small>续读 '+last.percent+'%</small>':''
+  const rows=outline.map(b=>'<button class="row '+b.type+(here===b?' here':'')+'" data-jump="'+c+','+b.i+'">'+esc(b.text)+'</button>').join('')
+  return '<section class="chapter'+(active?' currentChapter':'')+'"><div class="chapterHead"><button class="resume" data-resume="'+c+'"><span>'+esc(title)+'</span>'+status+'</button><button class="disclose" aria-label="展开或收起细目" aria-expanded="'+active+'" aria-controls="outline'+c+'" data-outline="'+c+'">'+I('right')+'</button></div><div id="outline'+c+'" class="outline" '+(active?'':'hidden')+'><button class="row restart" data-jump="'+c+',0">从头阅读</button>'+rows+'</div></section>'
+ }).join('')
+ show('课本目录',(!loaded?'<button class="primary" data-upload>打开本地 EPUB 课本</button>':'')+'<div class="tocHint">点章名继续阅读，点右侧展开细目</div>'+html,'drawer')
+ const active=content.querySelector('.currentChapter')
+ const row=active.querySelector('.here')||active
+ content.scrollTop=Math.max(0,row.getBoundingClientRect().top-content.getBoundingClientRect().top-content.clientHeight*.32)
 }
 function result(c,i,q=''){
  let b=book[c].blocks[i],idx=Math.max(0,b.text.indexOf(q)-25),snippet=b.text.slice(idx,idx+88)||b.title
@@ -265,7 +374,8 @@ function search(){
  input.oninput()
 }
 function settings(){
- show('阅读设置','<h4>正文字号</h4><div class="tabs"><button id="smaller">A−</button><strong>'+prefs.size+' px</strong><button id="bigger">A＋</button></div><h4>字体与纸张</h4><div class="tabs"><button id="font">'+(prefs.serif?'切换黑体':'切换宋体')+'</button><button id="paper">'+(prefs.paper?'白色纸张':'暖色纸张')+'</button></div><h4>课本</h4><button class="primary" data-upload>打开本地 EPUB 课本</button><p class="muted">邓辉编著《世界文化地理》第 2 版，北京大学出版社，2012 年。点击绿色地名看地图，同一段内只标出第一次出现的地名。点击段末的图片标签看主题图集。未标注的内容可以选中文字后在线查询。进度与收藏保存在当前浏览器。书中数据与分类请结合出版年代阅读。</p><p class="muted">地形与地名来自 Natural Earth 及整理补注。区域以代表点示意，历史位置、边界仅供学习参考。照片来源见各图。</p>')
+ show('阅读设置','<h4>正文字号</h4><div class="tabs"><button id="smaller">A−</button><strong>'+prefs.size+' px</strong><button id="bigger">A＋</button></div><h4>字体与纸张</h4><div class="tabs"><button id="font">'+(prefs.serif?'切换黑体':'切换宋体')+'</button><button id="paper">'+(prefs.paper?'白色纸张':'暖色纸张')+'</button></div><h4>鼠标跟读</h4><div class="tabs"><button id="follow" aria-pressed="'+(prefs.follow!==false)+'">自动居中 · '+(prefs.follow===false?'关':'开')+'</button></div><h4>课本</h4><button class="primary" data-upload>打开本地 EPUB 课本</button><p class="muted">邓辉编著《世界文化地理》第 2 版，北京大学出版社，2012 年。点击绿色地名看地图，同一段内只标出第一次出现的地名。点击段末的图片标签看主题图集。未标注的内容可以选中文字后在线查询。进度与收藏保存在当前浏览器。书中数据与分类请结合出版年代阅读。</p><p class="muted">地形与地名来自 Natural Earth 及整理补注。区域以代表点示意，历史位置、边界仅供学习参考。照片来源见各图。</p>')
+ $('follow').onclick=()=>{prefs.follow=prefs.follow===false;save('prefs',prefs);settings()}
  for(let id of ['smaller','bigger','font','paper'])$(id).onclick=()=>{
  let pos=current
  if(id==='paper')prefs.paper=!prefs.paper
@@ -300,6 +410,13 @@ document.addEventListener('click',e=>{
  if(d.turn)view(viewIndex+Number(d.turn))
  if(d.filter)album(d.filter)
  if(d.locate){modal.close();choose(d.locate)}
+ if(d.outline!==undefined){
+  const list=$('outline'+d.outline)
+  list.hidden=!list.hidden
+  button.setAttribute('aria-expanded',String(!list.hidden))
+  if(!list.hidden)button.closest('.chapterHead').scrollIntoView({block:'nearest'})
+ }
+ if(d.resume!==undefined){document.body.classList.remove('expanded');go(+d.resume)}
  if(d.jump){let [c,i]=d.jump.split(',').map(Number),q=$('query')?.value.trim();document.body.classList.remove('expanded');go(c,i,places[q]?q:'');$('b'+i)?.classList.add('flash')}
  if(d.upload!==undefined)$('upload').click()
 })
