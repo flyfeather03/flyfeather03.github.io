@@ -1,0 +1,101 @@
+const $=s=>document.getElementById(s)
+const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:0.1,zoomDelta:.7,minZoom:0,maxZoom:10,worldCopyJump:true,preferCanvas:true,zoomAnimation:false,maxBounds:[[-85,-540],[85,540]],maxBoundsViscosity:1}).setView([38,23],5)
+L.control.attribution({prefix:false}).addTo(map)
+L.control.scale({imperial:false,maxWidth:100}).addTo(map)
+const earth=new Image()
+earth.src='earth.webp'
+let [countries,cities,borders,rivers]=geo
+let projected=a=>a.map(([x,y])=>[x/360+.5,.5-Math.asinh(Math.tan(Math.min(85,Math.max(-85,y))*Math.PI/180))/(2*Math.PI)])
+function line(a){
+ let path=projected(a),xs=path.map(p=>p[0]),ys=path.map(p=>p[1])
+ return [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys),path]
+}
+const edges=borders.map(line),water=rivers.map(([n,z,a])=>[n,z,line(a)])
+const Relief=L.GridLayer.extend({createTile({x,y,z},done){
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d'),f=2**z,size=f*256
+ canvas.width=canvas.height=512
+ function draw(){
+ c.scale(2,2)
+ c.drawImage(earth,x*8192/f,y*8192/f,8192/f,8192/f,0,0,256,256)
+ function stroke([l,r,t,b,path]){
+ if(l*f>x+1||r*f<x||t*f>y+1||b*f<y)return
+ path.forEach(([u,v],i)=>c[i?'lineTo':'moveTo'](u*size-x*256,v*size-y*256))
+ }
+ c.beginPath();edges.forEach(stroke);c.strokeStyle='rgba(103,95,81,.58)';c.lineWidth=z>4?.85:.55;c.stroke()
+ c.beginPath();for(let [,level,a] of water)if(z+1>=level)stroke(a)
+ c.strokeStyle='#659cbd';c.lineWidth=z>5?1.2:.75;c.stroke()
+ done(null,canvas)
+ }
+ if(earth.complete&&earth.naturalWidth)requestAnimationFrame(draw);else earth.addEventListener('load',draw,{once:true})
+ return canvas
+}})
+const terrain=new Relief({attribution:'<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>',maxNativeZoom:8}).addTo(map)
+const online=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',maxZoom:18})
+let selected='',marker,river,mode='region',street=false
+const labels=L.layerGroup().addTo(map)
+countries.sort((a,b)=>b[3]-a[3])
+const big='亚洲 非洲 北美洲 南美洲 欧洲 大洋洲 太平洋 印度洋 大西洋 南极洲'.split(' ')
+const seas='地中海 爱琴海 黑海 里海 红海 波斯湾 墨西哥湾 波罗的海 北海 日本海 南海 加勒比海 阿拉伯海 黄海 孟加拉湾 东海 挪威海'.split(' ')
+function renderLabels(){
+ labels.clearLayers()
+ if(street||!marker)return
+ let zoom=map.getZoom(),box=map.getSize(),taken=[[6,4,207,70],[box.x-66,0,box.x,72],[box.x-65,box.y-216,box.x,box.y],[0,box.y-40,134,box.y]]
+ function project(a,b){return map.latLngToContainerPoint([a,b+360*Math.round((map.getCenter().lng-b)/360)])}
+ let {x,y}=project(...places[selected].slice(0,2));taken.push([x-44,y-70,x+44,y+5])
+ function put(n,a,b,kind){
+ if(n===selected||!n||n.length>12)return
+ let {x,y}=project(a,b),w=n.length*(kind==='city'?6:8)+6
+ if(x<w||y<13||x>box.x-w||y>box.y-13||taken.some(([l,t,r,d])=>x+w>l&&x-w<r&&y+14>t&&y-14<d))return
+ taken.push([x-w,y-14,x+w,y+14])
+ const active=!!places[n]
+ let icon=L.divIcon({className:'label '+kind,html:n,iconSize:[w*2,22]})
+ L.marker(map.containerPointToLatLng([x,y]),{icon,interactive:active,keyboard:false}).on('click',()=>choose(n)).addTo(labels)
+ }
+ if(zoom<3.3)for(let n of big)put(n,...places[n].slice(0,2),'continent')
+ if(zoom>=2)for(let [n,a,b,area] of countries)if(area*4**zoom>2500)put(n,a,b,'country')
+ if(zoom>3.1)for(let n of seas)put(n,...places[n].slice(0,2),'sea')
+ if(zoom>=4.25)for(let [n,a,b,p] of cities)if(p*2**zoom>38000000)put(n,a,b,'city')
+}
+map.on('moveend',renderLabels)
+let moving=false
+map.on('zoomstart dragstart',()=>{if(!moving)markLevel('')})
+function markLevel(v){
+ mode=v
+ document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('active',b.dataset.level===v))
+}
+function position(v){
+ if(!selected)return
+ const [a,b,w]=places[selected],{x,y}=map.getSize()
+ const max=Math.min(x,y*1.65),z=Math.log2(max*360/(256*w))
+ let zoom=v==='world'?Math.log2(Math.min(x,y*1.95)/256):v==='local'?Math.max(z+1.9,5.7):z
+ let world=Math.log2(x/256)
+ moving=true
+ map.setMinZoom(Math.min(2,Math.max(0,world-.08)))
+ map.setView(v==='world'?[15,0]:[a,b],Math.max(world,Math.min(zoom,street?17:v==='local'?10:8.6)),{animate:false})
+ moving=false
+ markLevel(v);renderLabels()
+}
+function pin(n){
+ selected=n
+ if(marker)marker.remove()
+ if(river)river.remove()
+ const [a,b,w,kind]=places[n]
+ marker=L.marker([a,b],{icon:L.divIcon({html:'<span>'+n+'</span><i></i>',className:'pin',iconSize:[0,0]}),zIndexOffset:3000,keyboard:false}).addTo(map)
+ if(kind==='河流与运河'){
+ const paths=rivers.filter(r=>r[0]&&n.replace('流域','')===r[0]).map(r=>r[2].map(([x,y])=>[y,x]))
+ if(paths.length)river=L.polyline(paths,{weight:3,color:'#0078da',interactive:false}).addTo(map)
+ }
+ position('region')
+}
+function toggleStreet(v){
+ street=v
+ if(street){map.setMaxZoom(18);online.addTo(map)}else{online.remove();map.setMaxZoom(10)}
+ renderLabels();$('layers').classList.toggle('on',v)
+}
+online.on('tileerror',()=>{if(street){toggleStreet(false);toast('在线街道图不可用，已切回离线地形图')}})
+document.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>position(el.dataset.level))
+$('center').onclick=()=>position(mode||'region')
+$('plus').onclick=()=>map.zoomIn(.7,{animate:false})
+$('minus').onclick=()=>map.zoomOut(.7,{animate:false})
+$('expand').onclick=()=>document.body.classList.toggle('expanded')
+new ResizeObserver(()=>{map.invalidateSize({pan:false});if(mode)position(mode)}).observe($('map'))
