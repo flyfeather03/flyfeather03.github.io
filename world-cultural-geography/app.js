@@ -257,7 +257,6 @@ $('upload').onchange=async e=>{
  try{
  let buf=await file.arrayBuffer()
  decodeBook(new Uint8Array(buf));toast('已打开课本')
- void 0
  }catch(err){toast('无法打开，请选择邓辉《世界文化地理》第 2 版 EPUB');console.error(err)}
  e.target.value=''
 }
@@ -277,3 +276,11 @@ document.addEventListener('selectionchange',()=>{
  document.body.append(el)
 })
 sc.addEventListener('scroll',()=>$('lookup')?.remove())
+
+function homeEntry(){
+ if(location.hash==='#gallery')album()
+ if(location.hash==='#contents')toc()
+}
+homeEntry()
+window.addEventListener('hashchange',homeEntry)
+modal.addEventListener('close',()=>{if(['#gallery','#contents'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)})

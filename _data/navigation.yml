@@ -1,17 +1,9 @@
-# The following is the order of the links in the header of the website.
-#
-# Changing the order here will adjust the order and you can also add additional
-# links. Removing a link prevents it from showing in the header, but does not
-# prevent it from being included in the site.
-#
-# NOTE that only one of the CV options should be selected, the first is for the
-#      Markdown formatted page while the second is generated using JSON.
-
 main:
-
-  - title: "学习笔记"
-    url: /notes/    
-
-    
-  # - title: "CV"
-  #   url: /cv-json/
+  - title: "个人主页"
+    url: /
+  - title: "世界文化地理"
+    url: /world-cultural-geography/
+  - title: "课程题库"
+    url: /computer-network-quiz/
+  - title: "公开项目"
+    url: /#projects
