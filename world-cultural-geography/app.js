@@ -503,6 +503,15 @@ document.addEventListener('click',e=>{
   showSaves()
   content.scrollTop=top
  }
+ if(d.study){
+  pauseFollow()
+  if(d.study==='stars'){
+   studyStars=!studyStars
+   map.closePopup()
+   updateRealmUI()
+   renderLabels()
+  }else showStudy(d.study)
+ }
  if(d.realm!==undefined){pauseFollow();if(+d.realm<0)closeRealms();else showRealm(+d.realm)}
  if(d.n)choose(d.n)
  if(d.t){

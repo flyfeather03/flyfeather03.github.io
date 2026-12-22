@@ -256,3 +256,41 @@ article p.lit .place.selected{background:#c3ded2}
  .realmList button{padding:6px}
  .realmTitle{min-height:36px}
 }
+
+/* Textbook language and religion layers */
+.studyHeading i,.studySwatch{width:16px;height:16px;background:var(--shade);border-radius:4px;flex:none}
+.studyHeading i{width:.58em;height:.58em;border-radius:50%}
+.studyHeading{font-size:inherit;letter-spacing:inherit}
+.studyList{gap:3px 6px;font-size:13px}
+.studyList button{padding:5px;line-height:1.35}
+.studySwatch{background-color:color-mix(in srgb,var(--shade) 63%,white);box-shadow:inset 0 0 0 1px var(--shade);color:color-mix(in srgb,var(--shade) 70%,black)}
+.studySwatch.dot{background-image:radial-gradient(circle,currentColor 1.25px,transparent 1.4px);background-size:6px 6px}
+.studySwatch.slash{background-image:repeating-linear-gradient(135deg,transparent 0 4px,currentColor 4px 5px)}
+.studySwatch.cross{background-image:linear-gradient(90deg,transparent 40%,currentColor 40% 56%,transparent 56%),linear-gradient(transparent 40%,currentColor 40% 56%,transparent 56%);background-size:8px 8px}
+.studySwatch.line{background-image:repeating-linear-gradient(90deg,transparent 0 4px,currentColor 4px 5px)}
+.studyActions{margin:8px 0;display:flex;gap:5px;flex-wrap:wrap}
+.studyActions button{color:var(--deep);background:#e9f3ef;padding:4px 9px;border-radius:6px;font-size:13px}
+.studyActions button:hover{background:#d2eae2}
+#realmBar button[data-study=stars]{color:#824c06}
+.studyName,.originStar small{font:600 12px/23px "Microsoft YaHei",sans-serif;text-align:center;white-space:nowrap;color:#183234;text-shadow:0 0 2px white,0 0 4px white,0 0 7px white,0 1px 2px #fff}
+.studyName:hover{background:#fffe;border-radius:5px}
+.originStar{display:grid;place-items:center;color:#613707}
+.originStar i{position:absolute;left:50%;top:50%;height:1px;background:#623910;transform-origin:0 0;box-shadow:0 0 1px white;pointer-events:none}
+.originStar b{position:relative;font:22px/22px Arial,sans-serif;color:#ffca35;-webkit-text-stroke:1px #583209;text-shadow:0 0 3px white,0 0 5px white}
+.originStar:hover b{color:#fffbd1;transform:scale(1.18)}
+.originStar small{position:absolute;top:5px;line-height:1.3;text-align:left;font-size:12px;color:#462708}
+.originStar .west{right:23px;text-align:right}
+.originStar .east{left:23px}
+.originStar small{padding:2px 4px;border-radius:4px;background:#fffdf1e6}
+.originStar .above{top:auto;bottom:6px}
+.originStar.compactStar b{font-size:17px}
+.originStar i:after{content:"";position:absolute;right:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#663409;border:1px solid #fff}
+@media(max-width:760px){
+ .studyName,.originStar small{font-size:10px}
+ .studyActions button{padding:5px 7px}
+ .studyList button{min-height:32px;font-size:12px}
+ #realmBar button[data-study]{padding:6px}
+ #realmBar:not([hidden]){max-width:calc(100% - 20px);flex-wrap:wrap}
+ #info:has(.studyList) .placehead h2{font-size:18px}
+ #info:has(.studyList) .placehead{gap:6px}
+}

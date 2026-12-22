@@ -28,6 +28,7 @@ const RealmTiles=L.GridLayer.extend({
   canvas.width=canvas.height=512
   ctx.scale(2,2)
   ctx.lineJoin='round'
+  if(realmSection?.topic){drawStudyTile(ctx,x,y,f);return canvas}
   for(let i=0;i<realms.length;i++){
    if(realmId&&realmId!==i+1)continue
    ctx.beginPath()
@@ -53,6 +54,7 @@ function realmHeading(i){
 }
 function prepareRealms(c,blocks,i){
  realmSection=null
+ if(c===7||c===8)return prepareStudy(c,blocks,i)
  if(c!==1)return
  const start=blocks.findIndex(b=>b.type==='h2'&&b.text.includes('世界文化地理分区'))
  if(start<0)return
@@ -75,7 +77,8 @@ function syncRealms(){
  const inside=y>=s.first.offsetTop&&(!s.last||y<s.last.offsetTop)
  if(inside===s.inside)return
  s.inside=inside
- if(inside)showRealm(s.initial)
+ if(inside&&s.topic)showStudy(s.initial||"all")
+ else if(inside)showRealm(s.initial)
  else closeRealms()
  s.initial=0
 }
@@ -83,6 +86,7 @@ function updateRealmUI(){
  realmBar.hidden=!realmSection?.inside
  $('seeInfo').textContent=realmView?'分区图例':'查看图像'
  if(realmBar.hidden)return
+ if(realmSection.topic)return studyBar()
  const item=realms[realmId-1]
  const current=item?'<i style="background:'+item[1]+'"></i>'+item[0]+'文化区':'图 2-2 · 分区示意'
  realmBar.innerHTML=realmId<0?'<button data-realm="0">显示文化分区</button>':
@@ -119,7 +123,7 @@ function focusRealm(animate=true){
  map.stop()
  markLevel('')
  const {x:w,y:h}=map.getSize()
- const bounds=realmId?realms[realmId-1][4]:[-164,-57,196,77]
+ const bounds=realmSection?.topic?(studyKeys[studyKey]?.[2]||worldFrame):realmId?realms[realmId-1][4]:[-164,-57,196,77]
  const [west,south,east,north]=bounds
  const a=map.project([north,west],0),b=map.project([south,east],0)
  const room=Math.max(h*.58,h-(w<500?110:118))
@@ -134,6 +138,7 @@ function focusRealm(animate=true){
  renderLabels()
 }
 function showRealm(id){
+ if(realmSection?.topic&&id===0&&studyKey!=="all")return showStudy("all")
  if(!realmSection||id<0||id>realms.length)return
  realmSection.inside=true
  if(!realmView)realmZoom=map.getZoom()
@@ -144,11 +149,12 @@ function showRealm(id){
  marker?.remove()
  river?.remove()
  article.querySelectorAll('.place.selected').forEach(b=>b.classList.remove('selected'))
- if(!realmPaths)realmPaths=realmRings.map(rings=>rings.map(line))
+ if(!realmSection.topic&&!realmPaths)realmPaths=realmRings.map(rings=>rings.map(line))
  if(map.hasLayer(realmTiles))realmTiles.redraw()
  else realmTiles.addTo(map)
  updateRealmUI()
- realmLegend()
+ if(realmSection.topic)studyLegend()
+ else realmLegend()
  focusRealm()
 }
 function leaveRealmView(restoreZoom){
@@ -161,10 +167,12 @@ function leaveRealmView(restoreZoom){
 }
 function closeRealms(leaving=false){
  const active=realmView
+ if(realmSection?.topic){map.closePopup();studyShapes=[]}
  realmId=-1
  realmTiles.remove()
  leaveRealmView(true)
  if(leaving)realmSection=null
  updateRealmUI()
  if(active&&!leaving)choose(selected,false)
+ else if(!leaving)renderLabels()
 }

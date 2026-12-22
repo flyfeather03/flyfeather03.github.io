@@ -48,7 +48,13 @@ const big='亚洲 非洲 北美洲 南美洲 欧洲 大洋洲 太平洋 印度�
 const seas='地中海 爱琴海 黑海 里海 红海 波斯湾 墨西哥湾 波罗的海 北海 日本海 南海 加勒比海 阿拉伯海 黄海 孟加拉湾 东海 挪威海'.split(' ')
 function renderLabels(){
  labels.clearLayers()
- if(realmView&&realmId===0){renderRealmLabels();return}
+ if(realmSection?.topic){
+  renderOrigins()
+  if(realmView&&(realmId===0||studyKey==='branches'||studyKey==='origins')){
+   renderStudyLabels()
+   return
+  }
+ }else if(realmView&&realmId===0){renderRealmLabels();return}
  if(street||!marker)return
  let zoom=map.getZoom(),box=map.getSize(),taken=[[6,4,290,70],[box.x-66,0,box.x,72],[box.x-65,box.y-216,box.x,box.y],[0,box.y-40,scaleBar.options.maxWidth+38,box.y]]
  function project(a,b){return map.latLngToContainerPoint([a,b+360*Math.round((map.getCenter().lng-b)/360)])}
