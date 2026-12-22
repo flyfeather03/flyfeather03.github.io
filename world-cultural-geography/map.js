@@ -27,11 +27,11 @@ const Relief=L.GridLayer.extend({createTile({x,y,z},done){
  if(l*f>x+1.01||r*f<x-.01||t*f>y+1.01||b*f<y-.01)return
  path.forEach(([u,v],i)=>c[i?'lineTo':'moveTo'](u*size-x*256,v*size-y*256))
  }
- const width=z>4?1.16:.84
+ const width=z>4?1:.7
  c.lineJoin='round'
  c.beginPath();edges.forEach(stroke)
- c.strokeStyle='rgba(255,250,233,.6)';c.lineWidth=width+1;c.stroke()
- c.strokeStyle='rgba(94,78,68,.78)';c.lineWidth=width;c.stroke()
+ c.strokeStyle='rgba(255,250,233,.35)';c.lineWidth=width+.6;c.stroke()
+ c.strokeStyle='rgba(99,87,75,.68)';c.lineWidth=width;c.stroke()
  c.beginPath();for(let [,level,a] of water)if(z+1>=level)stroke(a)
  c.strokeStyle='#428bb7';c.lineWidth=z>5?1:.72;c.stroke()
  done(null,canvas)

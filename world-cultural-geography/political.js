@@ -33,8 +33,8 @@ const BoundaryTiles=L.GridLayer.extend({
   const overview=z<=3
   c.beginPath()
   politicalEdges.forEach(trace)
-  ink('rgba(255,250,233,.76)',overview?2.1:2.8)
-  ink('rgba(81,61,58,.86)',overview?1.05:1.45)
+  ink('rgba(255,250,233,.55)',overview?1.6:2.1)
+  ink('rgba(92,78,70,.72)',overview?.8:1.15)
   if(focusedEdges.length){
    c.beginPath()
    focusedEdges.forEach(trace)
