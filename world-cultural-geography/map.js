@@ -35,7 +35,7 @@ const Relief=L.GridLayer.extend({createTile({x,y,z},done){
  if(earth.complete&&earth.naturalWidth)requestAnimationFrame(draw);else earth.addEventListener('load',draw,{once:true})
  return canvas
 }})
-const terrain=new Relief({attribution:'<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>',maxNativeZoom:8}).addTo(map)
+const terrain=new Relief({attribution:'<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>',updateWhenIdle:true,maxNativeZoom:8}).addTo(map)
 const online=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',maxZoom:18})
 let selected='',marker,river,mode='region',street=false
 const labels=L.layerGroup().addTo(map)
@@ -62,16 +62,37 @@ function renderLabels(){
  if(zoom>3.1)for(let n of seas)put(n,...places[n].slice(0,2),'sea')
  if(zoom>=4.25)for(let [n,a,b,p] of cities)if(p*2**zoom>38000000)put(n,a,b,'city')
 }
+// Keep a lightweight relief image under the tiles on long, fixed-zoom pans.
+// Draw just the visible strip and wrap at the antimeridian.
+const backdrop=document.createElement('canvas')
+backdrop.className='reliefBackdrop'
+$('map').prepend(backdrop)
+function drawBackdrop(){
+ if(!earth.naturalWidth)return
+ const size=map.getSize(),world=map.options.crs.scale(map.getZoom())
+ const origin=map.project(map.getCenter()).subtract(size.divideBy(2))
+ if(backdrop.width!==size.x||backdrop.height!==size.y){
+  backdrop.width=size.x;backdrop.height=size.y
+ }
+ const ctx=backdrop.getContext('2d'),factor=earth.naturalWidth/world
+ ctx.clearRect(0,0,size.x,size.y)
+ for(let left=-((origin.x%world+world)%world);left<size.x;left+=world){
+  const x=Math.max(0,left),w=Math.min(size.x,left+world)-x
+  if(w>0)ctx.drawImage(earth,(x-left)*factor,origin.y*factor,w*factor,size.y*factor,x,0,w,size.y)
+ }
+}
+map.on('move',drawBackdrop)
+earth.addEventListener('load',drawBackdrop)
 map.on('moveend',()=>{if(!finishFlight)renderLabels()})
 let moving=false
 map.on('zoomstart dragstart',()=>{if(!moving)markLevel('')})
-function markLevel(v){
+function markLevel(v,keepWidth=false){
  mode=v
  if(v==='standard'){
   const actual=spanFraction(map.getCenter().lat,standardKm)*map.options.crs.scale(map.getZoom())
   // Leaflet rounds down to its nearest 1/2/3/5 interval.
   scaleBar.options.maxWidth=Math.ceil(actual*1.15)
- }else scaleBar.options.maxWidth=100
+ }else if(!keepWidth)scaleBar.options.maxWidth=100
  scaleBar._update()
  document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('active',b.dataset.level===v))
 }
@@ -98,7 +119,7 @@ function cancelFlight(){
  finishFlight=null
  if(resizePending)scheduleMapSize()
 }
-function position(v,animate=false){
+function position(v){
  if(!selected)return
  const [a,b,w]=places[selected],{x,y}=map.getSize()
  const max=Math.min(x,y*1.65),z=Math.log2(max*360/(256*w))
@@ -111,37 +132,39 @@ function position(v,animate=false){
   const px=Math.max(86,Math.min(x*.19,y*.37))
   zoom=Math.log2(px/(256*spanFraction(center[0],standardKm)))
  }
- cancelFlight()
+ interruptFlight()
  moving=true
  map.setMinZoom(Math.min(2,Math.max(0,world-.08)))
  const targetZoom=Math.round(Math.max(world,Math.min(zoom,street?17:v==='local'?10:8.6))*10)/10
- const endsAt=center[1]
- // Unwrap longitude so Pacific crossings take the shorter route.
- const shift=animate?360*Math.round((map.getCenter().lng-endsAt)/360):0
- const dest=[center[0],endsAt+shift]
- if(animate&&map.distance(map.getCenter(),dest)+Math.abs(map.getZoom()-targetZoom)>0.001){
-  if(shift)marker.setLatLng([a,b+shift])
-  mode=v
-  document.querySelectorAll('[data-level]').forEach(el=>el.classList.toggle('active',el.dataset.level===v))
-  finishFlight=()=>{
-   cancelFlight()
-   if(shift){
-    marker.setLatLng([a,b])
-    map.setView(center,targetZoom,{animate:false})
-   }
-   markLevel(v)
-   renderLabels()
+ map.setView(center,targetZoom,{animate:false})
+ moving=false
+ markLevel(v)
+ renderLabels()
+}
+// A preset sets the zoom once. Later place selections only move the centre.
+function panToPlace(animate=true){
+ const [lat,lng]=places[selected]
+ const zoom=map.getZoom()
+ const shift=animate?360*Math.round((map.getCenter().lng-lng)/360):0
+ const dest=[lat,lng+shift]
+ markLevel('',true)
+ if(!animate||map.distance(map.getCenter(),dest)<0.01){
+  map.setView([lat,lng],zoom,{animate:false})
+  return
+ }
+ if(shift)marker.setLatLng(dest)
+ finishFlight=()=>{
+  cancelFlight()
+  if(shift){
+   marker.setLatLng([lat,lng])
+   map.setView([lat,lng],zoom,{animate:false})
   }
-  map.on('moveend',finishFlight)
-  map.flyTo(dest,targetZoom,{duration:1,animate:true})
- }else{
-  map.setView(center,targetZoom,{animate:false})
-  markLevel(v)
   renderLabels()
  }
- moving=false
+ map.on('moveend',finishFlight)
+ const mobile=matchMedia('(max-width:760px), (pointer:coarse) and (max-height:540px)').matches
+ map.panTo(dest,{animate:true,duration:mobile?0.5:1,easeLinearity:0.4})
 }
-// Direct manipulation takes priority over a pending flight.
 function interruptFlight(){
  if(!finishFlight)return
  cancelFlight()
@@ -151,6 +174,8 @@ function interruptFlight(){
 }
 for(const type of ['pointerdown','wheel','keydown'])$('map').addEventListener(type,interruptFlight,{capture:true,passive:true})
 function pin(n,animate=true){
+ const initial=!marker
+ interruptFlight()
  selected=n
  if(marker)marker.remove()
  if(river)river.remove()
@@ -160,7 +185,8 @@ function pin(n,animate=true){
  const paths=rivers.filter(r=>r[0]&&n.replace('流域','')===r[0]).map(r=>r[2].map(([x,y])=>[y,x]))
  if(paths.length)river=L.polyline(paths,{weight:3,color:'#0078da',interactive:false}).addTo(map)
  }
- position('standard',animate)
+ if(initial)position('standard')
+ else panToPlace(animate)
 }
 function toggleStreet(v){
  street=v
@@ -169,7 +195,7 @@ function toggleStreet(v){
 }
 online.on('tileerror',()=>{if(street){toggleStreet(false);toast('在线街道图不可用，已切回离线地形图')}})
 document.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>position(el.dataset.level))
-$('center').onclick=()=>position(mode||'standard')
+$('center').onclick=()=>{interruptFlight();panToPlace()}
 $('plus').onclick=()=>{interruptFlight();map.zoomIn(.7,{animate:false})}
 $('minus').onclick=()=>{interruptFlight();map.zoomOut(.7,{animate:false})}
 $('expand').onclick=()=>document.body.classList.toggle('expanded')

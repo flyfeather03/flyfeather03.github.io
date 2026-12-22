@@ -1,4 +1,5 @@
 const icons={
+ settings:'M9.4 3.8L10 1.9H14L14.6 3.8L17 5.2L19 4.7L21.1 8.2L19.7 9.8V14.2L21.1 15.8L19 19.3L17 18.8L14.6 20.2L14 22.1H10L9.4 20.2L7 18.8L5 19.3L2.9 15.8L4.3 14.2V9.8L2.9 8.2L5 4.7L7 5.2ZM15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12',
  book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
  photo:'M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3M3 17L9 11L14 16L17 13L21 17M16 7a1.5 1.5 0 1 0 .01 0',
  star:'M12 3L15 9L22 10L17 15L18 22L12 18.6L6 22L7 15L2 10L9 9Z',
@@ -160,33 +161,63 @@ function readingLinks(c){
   el.insertAdjacentHTML('beforeend','<button class="visualPrompt" data-t="'+t+'">'+I('photo')+label+'</button>')
  }
 }
-// Wrap complete sentences while preserving inline buttons, emphasis and superscripts.
-function wrapSentences(){
- for(const p of article.querySelectorAll('p.p')){
-  const group=document.createDocumentFragment()
-  let span
-  function append(node){
-   if(!span){span=document.createElement('span');span.className='sentence';group.append(span)}
-   span.append(node)
-  }
-  for(const child of [...p.childNodes]){
-   if(child.nodeType!==3){
-    if(child.matches('.visualPrompt'))group.append(child)
-    else append(child)
-    continue
-   }
-   const text=child.data
-   let from=0
-   for(const match of text.matchAll(/[。！？!?]+[」』”’】）〕〉》]*|…{2,}[」』”’]*/gu)){
-    const end=match.index+match[0].length
-    append(document.createTextNode(text.slice(from,end)))
-    from=end
-    span=null
-   }
-   if(from<text.length)append(document.createTextNode(text.slice(from)))
-  }
-  p.replaceChildren(group)
+// Scroll position and the paragraph being bookmarked are independent.
+const readingOffset=96/2.54 // one CSS centimetre
+let markTarget=null
+function isMarked(c,i){return marks.some(m=>m.c===c&&m.i===i)}
+function paintMark(btn,on){
+ btn.classList.toggle('filled',on)
+ btn.setAttribute('aria-pressed',String(on))
+ btn.title=on?'取消收藏此段':'收藏此段'
+ btn.setAttribute('aria-label',btn.title)
+}
+function attachMarks(){
+ markTarget=null
+ for(const el of article.querySelectorAll('p.p[data-pos]')){
+  const btn=document.createElement('button')
+  btn.className='paraMark'
+  btn.dataset.mark=el.dataset.pos
+  btn.innerHTML=I('mark')
+  paintMark(btn,isMarked(chap,+el.dataset.pos))
+  el.prepend(btn)
  }
+}
+function visibleParagraph(){
+ const top=sc.scrollTop,bottom=top+sc.clientHeight
+ if(markTarget&&markTarget.offsetTop<bottom&&markTarget.offsetTop+markTarget.offsetHeight>top)return markTarget
+ const focus=top+sc.clientHeight/2-readingOffset
+ let closest=null,best=Infinity
+ for(let i=current;i<book[chap].blocks.length;i++){
+  const p=$('b'+i)
+  if(!p||p.offsetTop>=bottom)break
+  if(!p.matches('p.p')||p.offsetTop+p.offsetHeight<=top)continue
+  const gap=Math.max(p.offsetTop-focus,focus-p.offsetTop-p.offsetHeight,0)
+  if(gap<best){best=gap;closest=p}
+ }
+ return closest
+}
+function updateBookmark(){
+ const el=visibleParagraph(),btn=$('bookmark')
+ btn.disabled=!el
+ const i=el?+el.dataset.pos:-1
+ btn.dataset.target=String(i)
+ paintMark(btn,isMarked(chap,i))
+ if(el)btn.title+=' · '+book[chap].blocks[i].text.slice(0,18)+'…'
+}
+function targetParagraph(el){
+ markTarget=el
+ updateBookmark()
+}
+function toggleParagraph(c,i){
+ const idx=marks.findIndex(m=>m.c===c&&m.i===i)
+ if(idx<0)marks.unshift({c,i,n:selected})
+ else marks.splice(idx,1)
+ save(stateKey()+'marks',marks)
+ if(c===chap){
+  const p=$('b'+i),btn=p?.querySelector('.paraMark')
+  if(btn){paintMark(btn,idx<0);targetParagraph(p)}
+ }
+ if(!modal.open)toast(idx<0?'已收藏此段':'已取消收藏')
 }
 let hovered=null,hoverTimer=0,scrollFrame=0,mouseX=null,mouseY=null,holdUntil=0
 function stopFollow(clear=true){
@@ -196,15 +227,17 @@ function stopFollow(clear=true){
  if(clear){hovered?.classList.remove('lit');hovered=null}
 }
 function pauseFollow(){
+ markTarget=null
  stopFollow()
  holdUntil=performance.now()+450
 }
-function centerSentence(el){
+function centerParagraph(el){
  if(el!==hovered||modal.open||prefs.follow===false||!getSelection().isCollapsed)return
  const r=el.getBoundingClientRect(),pane=sc.getBoundingClientRect()
  const from=sc.scrollTop
- const middle=r.height>pane.height?mouseY:(r.top+r.bottom)/2
- const target=Math.max(0,Math.min(sc.scrollHeight-sc.clientHeight,from+middle-pane.top-pane.height/2))
+ // For oversized paragraphs keep the first line visible.
+ const middle=r.top+Math.min(r.height/2,Math.max(0,pane.height/2-readingOffset-16))
+ const target=Math.max(0,Math.min(sc.scrollHeight-sc.clientHeight,from+middle-pane.top-pane.height/2+readingOffset))
  if(Math.abs(target-from)<9)return
  const start=performance.now()
  function tick(t){
@@ -219,18 +252,25 @@ sc.addEventListener('pointermove',e=>{
  // Scrolling can deliver synthetic mouse moves at the old screen coordinates.
  if(mouseX===e.clientX&&mouseY===e.clientY)return
  mouseX=e.clientX;mouseY=e.clientY
- const el=e.target.closest('.sentence')
+ const el=e.target.closest('p.p[data-pos]')
+ if(e.target.closest('.paraMark')){clearTimeout(hoverTimer);if(el===hovered)return}
  if(el===hovered)return
  stopFollow()
  if(!el||!getSelection().isCollapsed)return
  hovered=el
+ targetParagraph(el)
  el.classList.add('lit')
- if(prefs.follow!==false&&performance.now()>=holdUntil)
-  hoverTimer=setTimeout(()=>centerSentence(el),420)
+ if(!e.target.closest('.paraMark')&&prefs.follow!==false&&performance.now()>=holdUntil)
+  hoverTimer=setTimeout(()=>centerParagraph(el),420)
 })
 sc.addEventListener('pointerleave',()=>{stopFollow();mouseX=mouseY=null})
-sc.addEventListener('pointerdown',()=>stopFollow(false))
+sc.addEventListener('pointerdown',e=>{
+ stopFollow(false)
+ const el=e.target.closest('p.p[data-pos]')
+ if(el)targetParagraph(el)
+})
 sc.addEventListener('wheel',pauseFollow,{passive:true})
+sc.addEventListener('touchmove',pauseFollow,{passive:true})
 document.addEventListener('keydown',e=>{if(['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key))pauseFollow()})
 function chapterKey(c){return stateKey()+'.chapter.'+c}
 function go(c,i=null,n='',offset=0){
@@ -263,11 +303,12 @@ function go(c,i=null,n='',offset=0){
  if(!loaded)html+='<div class="import"><strong>以上为伴读示例</strong><p>选择邓辉《世界文化地理》第 2 版 EPUB，解锁全书。文件仅在本机浏览器中解析。</p><button class="primary" data-upload>打开本地课本</button></div>'
  article.innerHTML=html
  readingLinks(c)
- wrapSentences()
+ attachMarks()
  if(c===6)$('b0').insertAdjacentHTML('afterend','<aside>阅读提示　书中的人种分类反映了特定时期的观点。观察服饰、语言与生活环境时，避免用外貌推断族群或文化。</aside>')
  let target=$('b'+i)||$('b0')
  let pick=n||[...article.querySelectorAll('.place')].find(el=>Number(el.closest('[data-pos]').dataset.pos)>=i)?.dataset.n||selected||'古希腊'
  choose(pick,false)
+ if(target.matches('p.p'))markTarget=target
  function locate(){sc.scrollTop=i===0&&!offset?0:target.offsetTop-28+offset;progress()}
  locate()
  let imgs=[...article.querySelectorAll('img')]
@@ -294,32 +335,37 @@ function progress(){
  $('percent').textContent=Math.round(p*100)+'%'
  $('range').value=Math.round(p*1000);$('range').style.setProperty('--p',p*100+'%')
  $('prev').disabled=!section&&!chap;$('next').disabled=section===sectionList.length-1&&chap===book.length-1
- $('bookmark').classList.toggle('filled',marks.some(m=>m.c===chap&&m.i===current))
+ updateBookmark()
  if(!restore){
   const pos={c:chap,i:current,n:selected,y:sc.scrollTop-$('b'+current).offsetTop+28,percent:Math.round(p*100)}
   save(stateKey(),pos)
   save(chapterKey(chap),pos)
  }
 }
-sc.onscroll=progress
+sc.onscroll=()=>{
+ if(!restore&&!hovered&&markTarget){
+  const y=markTarget.offsetTop-sc.scrollTop
+  if(y+markTarget.offsetHeight<=0||y>=sc.clientHeight)markTarget=null
+ }
+ progress()
+}
 window.addEventListener('pagehide',progress)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)progress()})
 // Stop waiting for late images as soon as the reader takes control.
 for(const ev of ['wheel','pointerdown','touchstart'])sc.addEventListener(ev,()=>{restore=false},{passive:true})
-$('range').addEventListener('input',()=>{restore=false;stopFollow()})
+$('range').addEventListener('input',()=>{restore=false;pauseFollow()})
 $('range').oninput=()=>sc.scrollTop=(sc.scrollHeight-sc.clientHeight)*$('range').value/1000
 $('prev').onclick=()=>{if(section)go(chap,sectionList[section-1]);else if(chap>0)go(chap-1)}
 $('next').onclick=()=>{if(section+1<sectionList.length)go(chap,sectionList[section+1]);else go(chap+1)}
 $('bookmark').onclick=()=>{
- let idx=marks.findIndex(m=>m.c===chap&&m.i===current)
- if(idx<0)marks.unshift({c:chap,i:current,n:selected});else marks.splice(idx,1)
- save(stateKey()+'marks',marks);progress();toast(idx<0?'已收藏当前段落':'已移除段落收藏')
+ const el=visibleParagraph()
+ if(el)toggleParagraph(chap,+el.dataset.pos)
 }
 function tile(p,i){return '<button class="tile" data-view="'+i+'"><img loading="lazy" src="'+p.src+'" alt="'+esc(p.title)+'"><span>'+esc(p.title)+'</span></button>'}
 let strip=[]
 function choose(n,saveIt=true){
  if(!places[n])return
- setInfoVisible(false);pin(n,saveIt)
+ setInfoVisible(false);pin(n,saveIt||!!marker)
  article.querySelectorAll('.place').forEach(el=>el.classList.toggle('selected',el.dataset.n===n))
  let [a,b,w,k,en]=places[n],coord=Math.abs(a).toFixed(2)+'°'+(a<0?'S':'N')+'　'+Math.abs(b).toFixed(2)+'°'+(b<0?'W':'E')
  strip=related(n).slice(0,6)
@@ -391,7 +437,7 @@ function search(){
  input.oninput()
 }
 function settings(){
- show('阅读设置','<h4>正文字号</h4><div class="tabs"><button id="smaller">A−</button><strong>'+prefs.size+' px</strong><button id="bigger">A＋</button></div><h4>字体与纸张</h4><div class="tabs"><button id="font">'+(prefs.serif?'切换黑体':'切换宋体')+'</button><button id="paper">'+(prefs.paper?'白色纸张':'暖色纸张')+'</button></div><h4>鼠标跟读</h4><div class="tabs"><button id="follow" aria-pressed="'+(prefs.follow!==false)+'">自动居中 · '+(prefs.follow===false?'关':'开')+'</button></div><h4>课本</h4><button class="primary" data-upload>打开本地 EPUB 课本</button><p class="muted">邓辉编著《世界文化地理》第 2 版，北京大学出版社，2012 年。点击绿色地名看地图，同一段内只标出第一次出现的地名。点击段末的图片标签看主题图集。未标注的内容可以选中文字后在线查询。进度与收藏保存在当前浏览器。书中数据与分类请结合出版年代阅读。</p><p class="muted">地形与地名来自 Natural Earth 及整理补注。区域以代表点示意，历史位置、边界仅供学习参考。照片来源见各图。</p>')
+ show('阅读设置','<h4>正文字号</h4><div class="tabs"><button id="smaller">A−</button><strong>'+prefs.size+' px</strong><button id="bigger">A＋</button></div><h4>字体与纸张</h4><div class="tabs"><button id="font">'+(prefs.serif?'切换黑体':'切换宋体')+'</button><button id="paper">'+(prefs.paper?'白色纸张':'暖色纸张')+'</button></div><h4>鼠标段落伴读</h4><div class="tabs"><button id="follow" aria-pressed="'+(prefs.follow!==false)+'">自动居中 · '+(prefs.follow===false?'关':'开')+'</button></div><h4>课本</h4><button class="primary" data-upload>打开本地 EPUB 课本</button><p class="muted">邓辉编著《世界文化地理》第 2 版，北京大学出版社，2012 年。点击绿色地名看地图，同一段内只标出第一次出现的地名。点击段末的图片标签看主题图集。未标注的内容可以选中文字后在线查询。段落左侧的书签可以独立收藏每段。进度与收藏保存在当前浏览器。书中数据与分类请结合出版年代阅读。</p><p class="muted">地形与地名来自 Natural Earth 及整理补注。区域以代表点示意，历史位置、边界仅供学习参考。照片来源见各图。</p>')
  $('follow').onclick=()=>{prefs.follow=prefs.follow===false;save('prefs',prefs);settings()}
  for(let id of ['smaller','bigger','font','paper'])$(id).onclick=()=>{
  let pos=current
@@ -419,12 +465,23 @@ $('seeInfo').onclick=()=>setInfoVisible(true)
  $('album').onclick=()=>album()
 $('toc').onclick=toc;$('search').onclick=search;$('setup').onclick=settings
 $('read').onclick=()=>{document.body.classList.remove('expanded');toc()}
-$('saves').onclick=()=>show('我的收藏','<h4>地点 · '+stars.length+'</h4><div class="tabs">'+stars.map(n=>'<button data-locate="'+n+'">'+n+'</button>').join('')+'</div><h4>段落 · '+marks.length+'</h4>'+marks.map(m=>result(m.c,m.i)).join('')+(!stars.length&&!marks.length?'<p>点击地点旁的星标或阅读栏的书签，保存想复习的内容。</p>':''))
+function showSaves(){
+ const rows=marks.map(m=>'<div class="savedRow">'+result(m.c,m.i)+'<button class="ico filled" data-remove="'+m.c+','+m.i+'" aria-label="取消收藏此段" title="取消收藏此段">'+I('mark')+'</button></div>').join('')
+ show('我的收藏','<h4>地点 · '+stars.length+'</h4><div class="tabs">'+stars.map(n=>'<button data-locate="'+n+'">'+n+'</button>').join('')+'</div><h4>段落 · '+marks.length+'</h4>'+rows+(!marks.length?'<p>点击段落左侧的书签即可收藏，同一章可以收藏多段。</p>':''))
+}
+$('saves').onclick=showSaves
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('当前窗口不支持全屏')}}
 document.addEventListener('click',e=>{
  let button=e.target.closest('button')
  if(!button)return
  let d=button.dataset
+ if(d.mark!==undefined)toggleParagraph(chap,+d.mark)
+ if(d.remove){
+  const top=content.scrollTop
+  toggleParagraph(...d.remove.split(',').map(Number))
+  showSaves()
+  content.scrollTop=top
+ }
  if(d.n)choose(d.n)
  if(d.t){
   let pictures=byIds(topics[d.t])
@@ -443,7 +500,7 @@ document.addEventListener('click',e=>{
   if(!list.hidden)button.closest('.chapterHead').scrollIntoView({block:'nearest'})
  }
  if(d.resume!==undefined){document.body.classList.remove('expanded');go(+d.resume)}
- if(d.jump){let [c,i]=d.jump.split(',').map(Number),q=$('query')?.value.trim();document.body.classList.remove('expanded');go(c,i,places[q]?q:'');$('b'+i)?.classList.add('flash')}
+ if(d.jump){let [c,i]=d.jump.split(',').map(Number),q=$('query')?.value.trim();document.body.classList.remove('expanded');go(c,i,places[q]?q:button.closest('.savedRow')?marks.find(m=>m.c===c&&m.i===i)?.n:'');$('b'+i)?.classList.add('flash')}
  if(d.upload!==undefined)$('upload').click()
 })
 document.onkeydown=e=>{

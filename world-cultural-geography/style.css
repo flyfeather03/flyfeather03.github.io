@@ -21,7 +21,7 @@ kbd{background:white;border:1px solid #e1e6e5;border-radius:4px;padding:0 6px;fo
 .ico{width:34px;height:34px;border-radius:8px;color:#425457;flex-shrink:0}
 .ico svg{width:21px;height:21px}
 .ico:hover,.row:hover{background:#f1f7f6}
-#setup{font:600 20px Georgia}
+#setup svg{width:22px;height:22px}
 main{height:calc(100dvh - 72px);display:grid;grid-template-columns:52% 48%}
 #reader,#atlas{min-width:0;min-height:0;display:grid;position:relative}
 #reader{border-right:1px solid #dae1df;grid-template-columns:minmax(0,1fr);grid-template-rows:58px minmax(0,1fr) 60px}
@@ -196,9 +196,22 @@ article h3{font-size:1.35em}
 @media(max-width:760px){#scales button{padding-inline:9px}}
 @media(max-width:360px){#scales button{padding-inline:6px}}
 
-.sentence{border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background-color .12s}
-.sentence.lit{background-color:#e0ecdf}
-.sentence.lit .place.selected{background:#c3ded2}
+article p.p{position:relative;border-radius:4px;transition:background-color .12s,box-shadow .12s}
+.reliefBackdrop{position:absolute;inset:0;pointer-events:none}
+.paraMark{position:absolute;left:-32px;top:0;width:30px;height:2em;color:#859792;opacity:0;border-radius:7px}
+.paraMark svg{width:17px;height:17px}
+.paraMark:focus-visible,.paraMark.filled,article p.p:hover .paraMark,article p.lit .paraMark{opacity:1}
+.paraMark:hover{background:#deede7;color:var(--teal)}
+.savedRow{display:flex;align-items:center;border-bottom:1px solid var(--line);gap:6px}
+.savedRow .result{min-width:0;overflow-wrap:anywhere}
+@media(hover:none),(max-width:760px){
+ article{padding-left:34px}
+ .paraMark{opacity:.72;left:-34px;width:33px;min-height:34px}
+ .paraMark.filled{opacity:1}
+}
+
+article p.p.lit{background-color:#e3eee3;box-shadow:0 0 0 5px #e3eee3}
+article p.lit .place.selected{background:#c3ded2}
 .tocHint{font-size:14px;color:var(--muted);margin-bottom:10px}
 .chapter{border-bottom:1px solid var(--line)}
 .chapterHead,.resume{display:flex;align-items:center;text-align:left}
