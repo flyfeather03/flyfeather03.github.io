@@ -34,11 +34,21 @@ function apply(){
  article.classList.toggle('sans',!prefs.serif);$('reader').classList.toggle('paper',prefs.paper);save('prefs',prefs)
 }
 apply()
-const token=RegExp('('+[...Object.keys(places)].sort((a,b)=>b.length-a.length).join('|')+')','g')
+const token=RegExp('(中(?=欧洲)|北(?=亚齐)|'+[...Object.keys(places)].sort((a,b)=>b.length-a.length).join('|')+')','g')
+// Exclude names of people, language families and words spanning a place-name boundary.
 function annotate(s){
  return esc(s).replace(token,(n,match,index,txt)=>{
- if(n==='亚历山大'&&!txt.slice(index+4).startsWith('教会')&&txt.slice(index-3,index)!=='埃及的')return n
- if(n==='加纳'&&txt[index-1]==='参'||n==='南非'&&txt.slice(index-2,index)==='以'||n==='尼什'&&txt[index-1]==='丹')return n
+ const before=txt[index-1],after=txt.slice(index+n.length,index+n.length+5)
+ if(n==='中'||n==='北')return n
+ if(n==='海地'&&before==='沿'||n==='乌尔'&&/^[曼都]/.test(after))return n
+ if(/^(利亚人种|地域人种|人种|语族|语系)/.test(after))return n
+ if(n==='都柏林'&&before==='首')return '都<button class="place" data-n="柏林">柏林</button>'
+ if(n==='亨廷顿'||n==='中非'&&after.startsWith('常')||n==='罗马'&&/^(天主教|字母)/.test(after))return n
+ if(n==='马赛'&&/^[克语人族]/.test(after)||n==='阿尔泰'&&after.startsWith('语'))return n
+ if((n==='马其顿'||n==='黑山')&&/^[族语]/.test(after))return n
+ if(n==='华盛顿'&&after.startsWith('总统')||n==='海南'&&before==='航'||n==='包头'&&before==='徒')return n
+ if(n==='亚历山大'&&!after.startsWith('教会')&&txt.slice(index-3,index)!=='埃及的')return n
+ if(n==='加纳'&&before==='参'||n==='南非'&&before==='以'||n==='尼什'&&before==='丹')return n
  return '<button class="place" data-n="'+n+'">'+n+'</button>'
  })
 }
@@ -365,12 +375,19 @@ function tile(p,i){return '<button class="tile" data-view="'+i+'"><img loading="
 let strip=[]
 function choose(n,saveIt=true){
  if(!places[n])return
+ const outlineName=setPoliticalFocus(chap===9?n:null)
  setInfoVisible(false);pin(n,saveIt||!!marker)
  article.querySelectorAll('.place').forEach(el=>el.classList.toggle('selected',el.dataset.n===n))
  let [a,b,w,k,en]=places[n],coord=Math.abs(a).toFixed(2)+'°'+(a<0?'S':'N')+'　'+Math.abs(b).toFixed(2)+'°'+(b<0?'W':'E')
  strip=related(n).slice(0,6)
  let note=guides[n]||(k==='历史地名'?'地图以代表点示意历史位置，底图为现代地理环境。':k==='河流与运河'?'对照周边地形，沿水道观察它与城市、海洋及平原的位置关系。':k==='城市'?'从局部切换到区域，看看这座城市靠近哪些河流、海岸或山地。':'切换到世界尺度确认相对位置，再回到区域尺度观察周围的地形。')
  $('info').innerHTML='<div class="placehead"><button id="seeMap">地图</button>'+I('pin')+'<h2>'+n+'</h2><span class="en">'+(en||k)+'</span><div class="spacer"></div><button class="ico '+(stars.includes(n)?'filled':'')+'" id="fav" title="收藏地点">'+I('star')+'</button></div><div class="meta">'+(en?k+'　·　':'')+coord+'</div><p class="guide">'+note+'</p><div class="striphead">'+I('photo')+'<strong>'+(strip[0].keys.includes(n)?'相关图像':'周边与区域图像')+'</strong><div class="spacer"></div><button id="more">查看更多 '+I('right')+'</button></div><div id="strip" class="grid">'+strip.slice(0,3).map(tile).join('')+'</div>'
+ if(outlineName){
+  const key=document.createElement('span')
+  key.style.cssText='display:inline-flex;align-items:center;gap:5px;color:#8e3b23;margin-left:14px'
+  key.innerHTML='<i style="width:18px;border-top:3px solid #a13d22"></i>'+esc(outlineName)+'边界'
+  $('info').querySelector('.meta').append(key)
+ }
  $('info').scrollTop=0;$('seeMap').onclick=()=>setInfoVisible(false)
  $('fav').onclick=()=>{let i=stars.indexOf(n);if(i>=0)stars.splice(i,1);else stars.unshift(n);save('stars',stars);$('fav').classList.toggle('filled',i<0);toast(i<0?'已收藏地点':'已移除地点收藏')}
  $('more').onclick=()=>gallery(n+' · 相关与周边图像',strip)

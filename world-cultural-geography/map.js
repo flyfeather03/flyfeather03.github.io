@@ -24,12 +24,16 @@ const Relief=L.GridLayer.extend({createTile({x,y,z},done){
  c.scale(2,2)
  c.drawImage(earth,x*8192/f,y*8192/f,8192/f,8192/f,0,0,256,256)
  function stroke([l,r,t,b,path]){
- if(l*f>x+1||r*f<x||t*f>y+1||b*f<y)return
+ if(l*f>x+1.01||r*f<x-.01||t*f>y+1.01||b*f<y-.01)return
  path.forEach(([u,v],i)=>c[i?'lineTo':'moveTo'](u*size-x*256,v*size-y*256))
  }
- c.beginPath();edges.forEach(stroke);c.strokeStyle='rgba(103,95,81,.58)';c.lineWidth=z>4?.85:.55;c.stroke()
+ const width=z>4?1.16:.84
+ c.lineJoin='round'
+ c.beginPath();edges.forEach(stroke)
+ c.strokeStyle='rgba(255,250,233,.6)';c.lineWidth=width+1;c.stroke()
+ c.strokeStyle='rgba(94,78,68,.78)';c.lineWidth=width;c.stroke()
  c.beginPath();for(let [,level,a] of water)if(z+1>=level)stroke(a)
- c.strokeStyle='#659cbd';c.lineWidth=z>5?1.2:.75;c.stroke()
+ c.strokeStyle='#428bb7';c.lineWidth=z>5?1:.72;c.stroke()
  done(null,canvas)
  }
  if(earth.complete&&earth.naturalWidth)requestAnimationFrame(draw);else earth.addEventListener('load',draw,{once:true})
@@ -182,7 +186,8 @@ function pin(n,animate=true){
  const [a,b,w,kind]=places[n]
  marker=L.marker([a,b],{icon:L.divIcon({html:'<span>'+n+'</span><i></i>',className:'pin',iconSize:[0,0]}),zIndexOffset:3000,keyboard:false}).addTo(map)
  if(kind==='河流与运河'){
- const paths=rivers.filter(r=>r[0]&&n.replace('流域','')===r[0]).map(r=>r[2].map(([x,y])=>[y,x]))
+ const riverName=({'卡马河':'卡馬河','哈得逊河':'哈德遜河','哈德逊河':'哈德遜河','亚马孙河':'亚马逊河'})[n]||n.replace('流域','')
+ const paths=rivers.filter(r=>r[0]&&riverName===r[0]).map(r=>r[2].map(([x,y])=>[y,x]))
  if(paths.length)river=L.polyline(paths,{weight:3,color:'#0078da',interactive:false}).addTo(map)
  }
  if(initial)position('standard')
