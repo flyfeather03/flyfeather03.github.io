@@ -28,6 +28,7 @@ const RealmTiles=L.GridLayer.extend({
   canvas.width=canvas.height=512
   ctx.scale(2,2)
   ctx.lineJoin='round'
+  if(realmSection?.voyage){drawVoyage(ctx,x,y,f);return canvas}
   if(realmSection?.topic){drawStudyTile(ctx,x,y,f);return canvas}
   for(let i=0;i<realms.length;i++){
    if(realmId&&realmId!==i+1)continue
@@ -54,6 +55,7 @@ function realmHeading(i){
 }
 function prepareRealms(c,blocks,i){
  realmSection=null
+ if(c===10)return prepareVoyage(blocks,i)
  if(c===7||c===8)return prepareStudy(c,blocks,i)
  if(c!==1)return
  const start=blocks.findIndex(b=>b.type==='h2'&&b.text.includes('世界文化地理分区'))
@@ -86,6 +88,7 @@ function updateRealmUI(){
  realmBar.hidden=!realmSection?.inside
  $('seeInfo').textContent=realmView?'分区图例':'查看图像'
  if(realmBar.hidden)return
+ if(realmSection.voyage)return voyageBar()
  if(realmSection.topic)return studyBar()
  const item=realms[realmId-1]
  const current=item?'<i style="background:'+item[1]+'"></i>'+item[0]+'文化区':'图 2-2 · 分区示意'
@@ -123,13 +126,13 @@ function focusRealm(animate=true){
  map.stop()
  markLevel('')
  const {x:w,y:h}=map.getSize()
- const bounds=realmSection?.topic?(studyKeys[studyKey]?.[2]||worldFrame):realmId?realms[realmId-1][4]:[-164,-57,196,77]
+ const bounds=realmSection?.voyage?voyageLegs[realmId][2]:realmSection?.topic?(studyKeys[studyKey]?.[2]||worldFrame):realmId?realms[realmId-1][4]:[-164,-57,196,77]
  const [west,south,east,north]=bounds
  const a=map.project([north,west],0),b=map.project([south,east],0)
  const room=Math.max(h*.58,h-(w<500?110:118))
- const factor=realmId?Math.min(w*.84/(b.x-a.x),room/(b.y-a.y)):w/256
+ const factor=realmSection?.voyage?Math.min((w-78)/(b.x-a.x),room/(b.y-a.y)):realmId?Math.min(w*.84/(b.x-a.x),room/(b.y-a.y)):w/256
  const zoom=Math.max(Math.log2(w/256),Math.floor(Math.log2(factor)*10)/10)
- const center=map.unproject(a.add(b).divideBy(2).subtract([0,(w<500?19:25)/2**zoom]),0)
+ const center=map.unproject(a.add(b).divideBy(2).subtract([realmSection?.voyage?-18/2**zoom:0,(w<500?19:25)/2**zoom]),0)
  center.lng+=360*Math.round((map.getCenter().lng-center.lng)/360)
  labels.clearLayers()
  if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&map.distance(map.getCenter(),center)>100)
@@ -149,11 +152,13 @@ function showRealm(id){
  marker?.remove()
  river?.remove()
  article.querySelectorAll('.place.selected').forEach(b=>b.classList.remove('selected'))
- if(!realmSection.topic&&!realmPaths)realmPaths=realmRings.map(rings=>rings.map(line))
+ if(realmSection.voyage)map.closePopup()
+ else if(!realmSection.topic&&!realmPaths)realmPaths=realmRings.map(rings=>rings.map(line))
  if(map.hasLayer(realmTiles))realmTiles.redraw()
  else realmTiles.addTo(map)
  updateRealmUI()
- if(realmSection.topic)studyLegend()
+ if(realmSection.voyage)voyageLegend()
+ else if(realmSection.topic)studyLegend()
  else realmLegend()
  focusRealm()
 }
@@ -167,6 +172,7 @@ function leaveRealmView(restoreZoom){
 }
 function closeRealms(leaving=false){
  const active=realmView
+ if(realmSection?.voyage)map.closePopup()
  if(realmSection?.topic){map.closePopup();studyShapes=[]}
  realmId=-1
  realmTiles.remove()

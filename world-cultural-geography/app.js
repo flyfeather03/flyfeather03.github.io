@@ -503,6 +503,8 @@ document.addEventListener('click',e=>{
   showSaves()
   content.scrollTop=top
  }
+ if(d.sail!==undefined){pauseFollow();showRealm(+d.sail)}
+ if(d.port){pauseFollow();openPort(d.port,true)}
  if(d.study){
   pauseFollow()
   if(d.study==='stars'){

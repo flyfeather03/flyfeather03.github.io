@@ -294,3 +294,35 @@ article p.lit .place.selected{background:#c3ded2}
  #info:has(.studyList) .placehead h2{font-size:18px}
  #info:has(.studyList) .placehead{gap:6px}
 }
+/* Zheng He, figure 11-2 */
+.sailKey,.sailKey button,.sailRows button,.voyagePort{display:flex;align-items:center}
+.sailKey{gap:16px;margin:9px 0 6px;color:var(--deep);font-size:13px}
+.sailKey i{width:23px;border-top:3px solid}
+.sailKey button:nth-child(3) i{border-top-style:dashed}
+.sailRows button{width:100%;gap:10px;text-align:left;white-space:normal;padding:4px 8px;font-size:14px;border-radius:6px;justify-content:flex-start}
+.sailRows small{margin-left:auto;color:#48635f;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.sailRows b,article .sailNumber{display:inline-grid;place-items:center;border:1px solid #559d94;border-radius:50%;background:white;color:var(--deep);font:600 13px/1 Arial;width:21px;height:21px;flex:none}
+article .sailNumber{margin:0 .42em 0 0;vertical-align:2px}
+.sailRows button:is(:hover,[aria-pressed=true]){background:var(--pale)}
+.sailRows button[aria-pressed=true] b,article .sailNumber:is(:hover,[aria-pressed=true]){background:var(--teal);color:white}
+.sailStops{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:7px}
+.sailStops button{display:grid;gap:1px;padding:4px 0;background:#eef5f2;border-radius:6px;font-size:11px;color:#516862;white-space:normal}
+.sailStops strong{font-size:13px;color:var(--deep)}
+.sailStops button:hover{background:#daeee8}
+.sailStops+.realmNote{margin:5px 0}
+.portFocus{padding:4px;vertical-align:middle;color:var(--teal)}
+.voyagePort{justify-content:center}
+.voyagePort i{display:block;width:10px;height:10px;border:2px solid white;border-radius:50%;background:var(--port);box-shadow:0 0 0 1px var(--port)}
+.voyagePort span{position:absolute;white-space:nowrap;font:600 12px/18px "Microsoft YaHei",sans-serif;color:#152f35;background:#fffef2da;border-radius:4px;text-align:center}
+.voyagePort:hover span{background:white;color:var(--teal)}
+#info:has(.sailRows) .placehead h2{font-size:clamp(16px,1.65vw,22px)}
+@media(max-width:760px){
+ .sailKey{gap:11px}
+ .sailKey i{width:16px}
+ .sailRows button{padding:7px 0;gap:6px;font-size:13px}
+ .sailRows small{font-size:11px}
+ #info:has(.sailRows) .placehead{gap:5px}
+ #info:has(.sailRows) .placehead h2{font-size:16px}
+ #info:has(.sailRows) .realmAll{font-size:12px}
+ .voyagePort span{font-size:11px}
+}

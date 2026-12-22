@@ -48,6 +48,7 @@ const big='亚洲 非洲 北美洲 南美洲 欧洲 大洋洲 太平洋 印度�
 const seas='地中海 爱琴海 黑海 里海 红海 波斯湾 墨西哥湾 波罗的海 北海 日本海 南海 加勒比海 阿拉伯海 黄海 孟加拉湾 东海 挪威海'.split(' ')
 function renderLabels(){
  labels.clearLayers()
+ if(realmSection?.voyage&&realmId>=0){renderPorts();return}
  if(realmSection?.topic){
   renderOrigins()
   if(realmView&&(realmId===0||studyKey==='branches'||studyKey==='origins')){
