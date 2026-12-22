@@ -228,3 +228,31 @@ article p.lit .place.selected{background:#c3ded2}
 .outline .minor{padding-left:56px}
 .outline .restart{font-size:14px;width:auto}
 #follow[aria-pressed=true]{background:var(--teal);color:white}
+
+/* Second chapter, figure 2-2 */
+.realmTitle,.realmList button{color:var(--ink);border-radius:7px;text-align:left;white-space:normal;justify-content:flex-start}
+.realmTitle{padding:3px 7px 3px 0;gap:.45em;line-height:1.5}
+.realmTitle svg{color:var(--shade);width:17px;flex-shrink:0}
+.realmTitle b,.realmList b,.realmLabel b{display:inline-grid;place-items:center;background:var(--shade);color:white;width:22px;height:22px;flex-shrink:0;font:600 13px/1 Arial,sans-serif;border-radius:50%}
+.realmTitle b{width:1.65em;height:1.65em;font-size:.7em}
+.realmTitle:hover,.realmTitle[aria-pressed=true],.realmList button:hover,.realmList button[aria-pressed=true]{background:color-mix(in srgb,var(--shade) 12%,transparent);color:color-mix(in srgb,var(--shade) 75%,black)}
+.realmTitle[aria-pressed=true]{box-shadow:-5px 0 color-mix(in srgb,var(--shade) 12%,transparent)}
+.realmNote{margin:7px 0 12px;color:#56686b;font-size:13px}
+.realmList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;font-size:14px}
+.realmList button{padding:7px 6px}
+.realmList button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--shade);font-weight:600}
+.realmAll{font-size:14px;color:var(--teal)}
+#realmBar:not([hidden]){display:flex;align-items:center;position:absolute;top:72px;left:20px;background:#fffffff5;box-shadow:0 2px 9px #12333726;border-radius:7px;font-size:13px}
+#realmBar button{padding:6px 10px}
+#realmBar button+button{color:var(--teal);border-left:1px solid #dce5e1}
+#realmBar i{width:10px;height:10px;border-radius:50%}
+.realmLabel span{display:flex;align-items:center;justify-content:center;white-space:nowrap;color:#162f36;font:600 12px/22px "Microsoft YaHei",sans-serif;text-shadow:0 0 2px white,0 0 4px white,0 0 6px white}
+.realmLabel b{font-size:12px;width:19px;height:19px;box-shadow:0 0 0 1.5px white,0 1px 5px #14282a66;text-shadow:none;margin-right:2px}
+.realmLabel:hover{filter:brightness(1.18)}
+@media(max-width:760px){
+ #realmBar:not([hidden]){top:52px;left:10px;font-size:12px}
+ #realmBar button{padding:6px 8px}
+ .realmList{grid-template-columns:repeat(2,minmax(0,1fr));font-size:13px;gap:2px 4px}
+ .realmList button{padding:6px}
+ .realmTitle{min-height:36px}
+}

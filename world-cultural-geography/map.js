@@ -48,12 +48,16 @@ const big='亚洲 非洲 北美洲 南美洲 欧洲 大洋洲 太平洋 印度�
 const seas='地中海 爱琴海 黑海 里海 红海 波斯湾 墨西哥湾 波罗的海 北海 日本海 南海 加勒比海 阿拉伯海 黄海 孟加拉湾 东海 挪威海'.split(' ')
 function renderLabels(){
  labels.clearLayers()
+ if(realmView&&realmId===0){renderRealmLabels();return}
  if(street||!marker)return
  let zoom=map.getZoom(),box=map.getSize(),taken=[[6,4,290,70],[box.x-66,0,box.x,72],[box.x-65,box.y-216,box.x,box.y],[0,box.y-40,scaleBar.options.maxWidth+38,box.y]]
  function project(a,b){return map.latLngToContainerPoint([a,b+360*Math.round((map.getCenter().lng-b)/360)])}
- let {x,y}=project(...places[selected].slice(0,2));taken.push([x-44,y-70,x+44,y+5])
+ if(realmId>=0)taken.push([0,40,235,108])
+ if(!realmView){
+  let {x,y}=project(...places[selected].slice(0,2));taken.push([x-44,y-70,x+44,y+5])
+ }
  function put(n,a,b,kind){
- if(n===selected||!n||n.length>12)return
+ if(!realmView&&n===selected||!n||n.length>12)return
  let {x,y}=project(a,b),w=n.length*(kind==='city'?6:8)+6
  if(x<w||y<13||x>box.x-w||y>box.y-13||taken.some(([l,t,r,d])=>x+w>l&&x-w<r&&y+14>t&&y-14<d))return
  taken.push([x-w,y-14,x+w,y+14])
@@ -61,8 +65,13 @@ function renderLabels(){
  let icon=L.divIcon({className:'label '+kind,html:n,iconSize:[w*2,22]})
  L.marker(map.containerPointToLatLng([x,y]),{icon,interactive:active,keyboard:false}).on('click',()=>choose(n)).addTo(labels)
  }
- if(zoom<3.3)for(let n of big)put(n,...places[n].slice(0,2),'continent')
- if(zoom>=2)for(let [n,a,b,area] of countries)if(area*4**zoom>2500)put(n,a,b,'country')
+ if(realmView&&realmId===12){
+  put('密克罗尼西亚',8.5,152,'sea')
+  put('美拉尼西亚',-10,161,'sea')
+  put('波利尼西亚',-12,-147,'sea')
+ }
+ if(!realmView&&zoom<3.3)for(let n of big)put(n,...places[n].slice(0,2),'continent')
+ if(zoom>=2)for(let [n,a,b,area] of countries)if(area*4**zoom>(realmView?1300:2500))put(realmView&&shortCountry[n]||n,a,b,'country')
  if(zoom>3.1)for(let n of seas)put(n,...places[n].slice(0,2),'sea')
  if(zoom>=4.25)for(let [n,a,b,p] of cities)if(p*2**zoom>38000000)put(n,a,b,'city')
 }
@@ -114,7 +123,8 @@ function scheduleMapSize(){
   if(!el.clientWidth||!el.clientHeight)return
   if(el.clientWidth===before.x&&el.clientHeight===before.y)return
   map.invalidateSize({pan:true,animate:false})
-  if(mode)position(mode)
+  if(realmView)focusRealm(false)
+  else if(mode)position(mode)
  })
 }
 function cancelFlight(){
@@ -124,6 +134,15 @@ function cancelFlight(){
  if(resizePending)scheduleMapSize()
 }
 function position(v){
+ if(realmView){
+  if(v==='world')return showRealm(0)
+  if(v==='region')return focusRealm()
+  map.stop()
+  const zoom=v==='standard'?Math.log2(100/(256*spanFraction(map.getCenter().lat,standardKm))):map.getZoom()+1.9
+  map.setZoom(zoom,{animate:false})
+  markLevel(v)
+  return
+ }
  if(!selected)return
  const [a,b,w]=places[selected],{x,y}=map.getSize()
  const max=Math.min(x,y*1.65),z=Math.log2(max*360/(256*w))
@@ -200,7 +219,7 @@ function toggleStreet(v){
 }
 online.on('tileerror',()=>{if(street){toggleStreet(false);toast('在线街道图不可用，已切回离线地形图')}})
 document.querySelectorAll('[data-level]').forEach(el=>el.onclick=()=>position(el.dataset.level))
-$('center').onclick=()=>{interruptFlight();panToPlace()}
+$('center').onclick=()=>{if(realmView)return focusRealm();interruptFlight();panToPlace()}
 $('plus').onclick=()=>{interruptFlight();map.zoomIn(.7,{animate:false})}
 $('minus').onclick=()=>{interruptFlight();map.zoomOut(.7,{animate:false})}
 $('expand').onclick=()=>document.body.classList.toggle('expanded')

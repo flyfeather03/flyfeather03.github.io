@@ -291,6 +291,7 @@ function go(c,i=null,n='',offset=0){
   const last=read(chapterKey(c),{})
   i=last.i??0;n=last.n||'';offset=last.y||0
  }
+ closeRealms(true)
  restore=true
  modal.close();chap=c
  article.dataset.key=stateKey()
@@ -312,6 +313,7 @@ function go(c,i=null,n='',offset=0){
  
  if(!loaded)html+='<div class="import"><strong>以上为伴读示例</strong><p>选择邓辉《世界文化地理》第 2 版 EPUB，解锁全书。文件仅在本机浏览器中解析。</p><button class="primary" data-upload>打开本地课本</button></div>'
  article.innerHTML=html
+ prepareRealms(c,blocks,i)
  readingLinks(c)
  attachMarks()
  if(c===6)$('b0').insertAdjacentHTML('afterend','<aside>阅读提示　书中的人种分类反映了特定时期的观点。观察服饰、语言与生活环境时，避免用外貌推断族群或文化。</aside>')
@@ -337,6 +339,7 @@ function progress(){
  current=0
  for(let e of article.children){if(e.offsetTop>sc.scrollTop+36)break;if(e.dataset.pos)current=+e.dataset.pos}
  section=sectionList.findLastIndex(i=>i<=current)
+ syncRealms()
  let sec=book[chap].blocks[sectionList[section]]
  let title=book[chap].title.replace('　',' · ')
  $('path').textContent=title+(section?'　/　'+sec.text.split('　')[0]:'')
@@ -375,6 +378,7 @@ function tile(p,i){return '<button class="tile" data-view="'+i+'"><img loading="
 let strip=[]
 function choose(n,saveIt=true){
  if(!places[n])return
+ leaveRealmView(false)
  const outlineName=setPoliticalFocus(chap===9?n:null)
  setInfoVisible(false);pin(n,saveIt||!!marker)
  article.querySelectorAll('.place').forEach(el=>el.classList.toggle('selected',el.dataset.n===n))
@@ -499,6 +503,7 @@ document.addEventListener('click',e=>{
   showSaves()
   content.scrollTop=top
  }
+ if(d.realm!==undefined){pauseFollow();if(+d.realm<0)closeRealms();else showRealm(+d.realm)}
  if(d.n)choose(d.n)
  if(d.t){
   let pictures=byIds(topics[d.t])
